@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { ActionForm, CheckField, SelectField, TextArea, TextField, type Option } from "@/components/form";
-import { AreaEditor, CoordinatePicker } from "@/components/map-editors";
-import { PhotoPicker } from "@/components/photo-picker";
+import { CandidateList } from "@/components/candidate-list";
+import { ContentInput } from "@/components/content-input";
+import { ActionForm, type Option } from "@/components/form";
+import { CoordinatePicker } from "@/components/map-editors";
 import { CONTENT_TYPES, isContentType, type Field } from "@/lib/content-types";
-import type { Point } from "@/lib/map";
 import { can, PUBLISHERS, publishPermission } from "@/lib/permissions";
 import { saveContent } from "@/server/actions/admin";
 import { requireAdmin } from "@/server/admin-auth";
@@ -19,32 +19,6 @@ type Row = Record<string, unknown> & { id: string; status: string };
 async function photoOptions(): Promise<Option[]> {
   const photos = await db.galleryPhoto.findMany({ where: { videoUrl: null }, select: { id: true, captionEn: true, status: true }, orderBy: { createdAt: "desc" } });
   return photos.map((p) => [p.id, p.status === "PUBLISHED" ? p.captionEn : `${p.captionEn} (not approved yet)`]);
-}
-
-function Input({ field: f, value, photos }: { field: Field; value: unknown; photos: Option[] }) {
-  const common = { name: f.name, label: f.label, hint: f.help, required: f.required };
-  const text = value === null || value === undefined ? "" : String(value);
-  switch (f.kind) {
-    case "checkbox":
-      return <CheckField name={f.name} label={f.label} defaultChecked={value === true} />;
-    case "polygon":
-      return <AreaEditor name={f.name} label={f.label} initial={(value ?? []) as Point[]} />;
-    case "select":
-      return <SelectField {...common} options={f.options ?? []} defaultValue={text} />;
-    case "photo":
-      return <PhotoPicker {...common} options={photos} initial={text} />;
-    case "textarea":
-      return <TextArea {...common} maxLength={f.max} defaultValue={text} />;
-    case "markdown":
-      return <TextArea {...common} hint="## makes a heading, - makes a list, **word** makes bold." className="tall" maxLength={f.max} defaultValue={text} />;
-    case "date":
-      return <TextField {...common} type="date" defaultValue={value instanceof Date ? value.toISOString().slice(0, 10) : ""} />;
-    case "datetime":
-      // Nigeria is UTC+1 all year.
-      return <TextField {...common} type="datetime-local" defaultValue={value instanceof Date ? new Date(value.getTime() + 3_600_000).toISOString().slice(0, 16) : ""} />;
-    default:
-      return <TextField {...common} inputMode={f.kind === "int" ? "numeric" : f.kind === "float" ? "decimal" : undefined} maxLength={f.kind === "text" ? f.max : undefined} defaultValue={text} />;
-  }
 }
 
 export default async function ContentEdit({ params, searchParams }: PageProps<"/admin/content/[type]/[id]">) {
@@ -82,7 +56,7 @@ export default async function ContentEdit({ params, searchParams }: PageProps<"/
         {fields.map((f) => {
           if (f.name === "longitude") return null;
           if (f.name === "latitude") return <CoordinatePicker key="at" lat={(row?.latitude as number) ?? null} lng={(row?.longitude as number) ?? null} />;
-          return <Input key={f.name} field={f} value={row?.[f.name]} photos={photos} />;
+          return <ContentInput key={f.name} field={f} value={row?.[f.name]} photos={photos} />;
         })}
         {!locked && (
           <div className="row">
@@ -93,6 +67,7 @@ export default async function ContentEdit({ params, searchParams }: PageProps<"/
           </div>
         )}
       </ActionForm>
+      {name === "elections" && row && <CandidateList electionId={row.id} role={me.role} />}
     </>
   );
 }

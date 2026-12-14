@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { Permission } from "./permissions";
 
 export type Field = {
   name: string;
@@ -18,10 +19,12 @@ export type Field = {
 type ContentConfig = {
   label: string;
   one: string;
-  model: "page" | "post" | "profile" | "leadershipRole" | "institution" | "project" | "galleryPhoto" | "mapArea";
+  model: "page" | "post" | "profile" | "leadershipRole" | "institution" | "project" | "galleryPhoto" | "mapArea" | "election";
   title: string;
   /** Needs the editorial board to publish. */
   board: boolean;
+  /** Publishing needs this permission instead. */
+  publish?: Permission;
   /** Items cannot be added or deleted. */
   fixed: boolean;
   fields: Field[];
@@ -93,6 +96,29 @@ export const CONTENT_TYPES = {
       { name: "registration", label: "Event: let YAKSA members register for it", kind: "checkbox" },
       { name: "capacity", label: "Event: number of places", kind: "int", min: 1, max: 100000, help: "Leave empty for no limit." },
       { name: "membersOnly", label: "Show only to signed-in YAKSA members", kind: "checkbox" },
+    ],
+  },
+  elections: {
+    label: "Elections",
+    one: "election",
+    model: "election",
+    title: "titleEn",
+    board: true,
+    publish: "elections.publish",
+    fixed: false,
+    fields: [
+      ...pair("title", "Title"),
+      ...pair("notice", "Notice: offices open, who may stand and who may vote", "markdown", 20000),
+      { name: "nominationsClose", label: "Nominations close (Nigerian time)", kind: "datetime" },
+      { name: "heldAt", label: "Election starts (Nigerian time)", kind: "datetime", required: true },
+      { name: "location", label: "Place", kind: "text", max: 200 },
+      {
+        name: "stage",
+        label: "What members can see once this is published",
+        kind: "select",
+        required: true,
+        options: [["NOTICE", "The notice"], ["CANDIDATES", "The notice and the candidates"], ["RESULTS", "The notice, the candidates and the results"]],
+      },
     ],
   },
   profiles: {
@@ -235,6 +261,16 @@ export const CONTENT_TYPES = {
     ],
   },
 } satisfies Record<string, ContentConfig>;
+
+export const CANDIDATE_FIELDS: Field[] = [
+  { name: "name", label: "Name", kind: "text", max: 160, required: true },
+  ...pair("office", "Office", "text", 120),
+  ...pair("statement", "Statement to members", "textarea", 2000, false),
+  { name: "consentDate", label: "Date the candidate agreed to be listed", kind: "date", required: true, help: "For anyone under 18, the parent or guardian agrees." },
+  { name: "votes", label: "Votes", kind: "int", min: 0, max: 100000, help: "After the count. Leave empty if they were unopposed. Members see votes only once the results are published." },
+  { name: "elected", label: "Elected", kind: "checkbox" },
+  SORT,
+];
 
 export type ContentType = keyof typeof CONTENT_TYPES;
 export const isContentType = (v: string): v is ContentType => Object.hasOwn(CONTENT_TYPES, v);

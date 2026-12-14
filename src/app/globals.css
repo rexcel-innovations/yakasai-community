@@ -129,6 +129,8 @@ dialog .code { display: block; margin: 8px 0 24px; }
 .lead { margin: 0 0 32px; max-width: 760px; }
 .lead img { display: block; width: auto; height: auto; max-height: 70vh; border-radius: var(--nds-radius-050); }
 .lead figcaption { margin-top: 8px; color: var(--nds-color-text-secondary); font: var(--body-small); }
+.list h4 { margin: 0; font: var(--title-small); }
+.standing { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 12px; }
 .group + .group { margin-top: var(--nds-layout-block-gap); }
 .group h2 { margin-bottom: 16px; }
 .foot-note { display: flex; flex-wrap: wrap; gap: 8px 24px; color: var(--nds-color-text-secondary); font: var(--body-small); border-top: 1px solid var(--nds-color-border-divider); padding-top: 16px; }

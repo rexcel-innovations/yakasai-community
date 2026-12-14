@@ -63,6 +63,8 @@ Next.js 16, Prisma 7 and PostgreSQL. No separate CMS: editors use `/admin`.
 
 **Events.** Tick "let YAKSA members register" on an event. Officers mark attendance by member ID in `/admin/events`.
 
+**Elections.** Officers draft the notice and the candidates in `/admin/content/elections`. Only the YAKSA Board of Trustees publishes, because officers may be standing. The trustees choose what members see: the notice, then the candidates, then the results. Once candidates are public, only the trustees can change them, and every change to a vote is in the activity log. Voting is offline.
+
 **Mentors.** People offer at `/yaksa/mentor`, an officer checks and approves them, and members ask from their own page. Officers make each match from a ranked list. For a student under 18 the mentor's number goes to the guardian.
 
 ## Going live

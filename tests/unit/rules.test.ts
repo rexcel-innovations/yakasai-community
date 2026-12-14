@@ -66,6 +66,11 @@ describe("two-factor codes", () => {
 });
 
 describe("permissions", () => {
+  it("lets only the trustees publish elections", () => {
+    const p = publishPermission(CONTENT_TYPES.elections);
+    expect(can("BOT", p)).toBe(true);
+    for (const r of ["PRESIDENT", "SECRETARY", "PRO", "EDITORIAL_BOARD", "ZUMUNTA"] as const) expect(can(r, p)).toBe(false);
+  });
   it("lets the Super Admin do everything", () => {
     for (const p of ["members.review", "members.export", "dues.record", "giga.manage", "history.approve", "content.approve", "team.manage", "audit.view"] as const) expect(can("SUPER_ADMIN", p)).toBe(true);
   });

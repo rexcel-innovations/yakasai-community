@@ -24,6 +24,8 @@ const GRANTS = {
   /** The founding accounts belong to the Zumunta leadership and the YAKSA BoT, not the editorial board. */
   "history.approve": ["ZUMUNTA", "BOT"],
   "posts.publish": ["PRESIDENT", "SECRETARY", "PRO", "EDITORIAL_BOARD"],
+  /** Officers may be standing themselves, so the trustees publish elections and their results. */
+  "elections.publish": ["BOT"],
   "messages.view": ["SECRETARY", "PRO", "ZUMUNTA", "EDITORIAL_BOARD"],
   "team.manage": [],
   "audit.view": ["BOT"],
@@ -34,13 +36,15 @@ export type Permission = keyof typeof GRANTS;
 export const can = (role: AdminRole, permission: Permission) => role === "SUPER_ADMIN" || (GRANTS[permission] as AdminRole[]).includes(role);
 
 /** The permission needed to publish an item, or to change it once it is public. */
-export function publishPermission(type: { board: boolean }, slug?: unknown): Permission {
+export function publishPermission(type: { board: boolean; publish?: Permission }, slug?: unknown): Permission {
   if (slug === "history") return "history.approve";
+  if (type.publish) return type.publish;
   return type.board ? "content.approve" : "posts.publish";
 }
 
 export const PUBLISHERS: Partial<Record<Permission, string>> = {
   "history.approve": "the Zumunta leadership and the YAKSA Board of Trustees",
   "content.approve": "the editorial board",
+  "elections.publish": "the YAKSA Board of Trustees",
   "posts.publish": "YAKSA officers and the editorial board",
 };

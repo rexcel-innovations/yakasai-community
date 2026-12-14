@@ -432,6 +432,51 @@ model MapArea {
   updatedAt DateTime      @updatedAt @db.Timestamptz(3)
 }
 
+// ---------- Elections ----------
+
+/// What members can see of a published election.
+enum ElectionStage {
+  NOTICE
+  CANDIDATES
+  RESULTS
+}
+
+/// Shown to signed-in members only. Voting itself happens offline.
+model Election {
+  id               String        @id @default(uuid(7)) @db.Uuid
+  titleEn          String        @db.VarChar(160)
+  titleHa          String        @db.VarChar(160)
+  noticeEn         String
+  noticeHa         String
+  nominationsClose DateTime?     @db.Timestamptz(3)
+  heldAt           DateTime      @db.Timestamptz(3)
+  location         String?       @db.VarChar(200)
+  stage            ElectionStage @default(NOTICE)
+  status           PublishStatus @default(DRAFT)
+  updatedAt        DateTime      @updatedAt @db.Timestamptz(3)
+
+  candidates Candidate[]
+}
+
+model Candidate {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  electionId  String   @db.Uuid
+  election    Election @relation(fields: [electionId], references: [id], onDelete: Cascade)
+  name        String   @db.VarChar(160)
+  officeEn    String   @db.VarChar(120)
+  officeHa    String   @db.VarChar(120)
+  statementEn String?  @db.VarChar(2000)
+  statementHa String?  @db.VarChar(2000)
+  /// The candidate agreed to be listed. A guardian agrees for anyone under 18.
+  consentDate DateTime @db.Date
+  /// Empty until the count, and for a candidate returned unopposed.
+  votes       Int?
+  elected     Boolean  @default(false)
+  sort        Int      @default(0)
+
+  @@index([electionId])
+}
+
 // ---------- Mentorship ----------
 
 enum MentorStatus {
