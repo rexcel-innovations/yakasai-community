@@ -18,16 +18,16 @@ _14 December 2026. Public launch planned for the first week of January 2027._
 | Consent for every profile | Not started. 19 people are loaded as hidden drafts |
 | Photos on pages, news, people, leaders, places and projects | Built and tested. Needs photos, with consent |
 | Event registration, attendance and mentorship matching | Built and tested |
+| Election notices, candidates and results, for members | Built and tested. Voting stays offline. Check the steps against the YAKSA constitution |
+| Visitor statistics | Built and tested. Daily totals only, with no cookies |
 | Editorial board sign-off. Zumunta leadership and BoT sign-off for the history page | Not started |
 | Soft launch, then public launch | Not started |
 
 ## In the plan, not built yet
 
 - SMS, email and WhatsApp. Applicants get their reference on screen, and officers hand over activation codes.
-- Election notices as their own feature.
 - Two-factor sign-in is built but switched off, as requested on 14 December 2026. It has no recovery codes: the Super Admin resets a lost phone from the Team page.
 - Automatic deletion of old records. The retention period has not been decided.
-- Visitor statistics.
 - Everything the plan puts in the Grow phase: online payments, the Zumunta portal, directories, donations.
 
 ## Check before launch

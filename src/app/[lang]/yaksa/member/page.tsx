@@ -12,6 +12,7 @@ import { ageOn, currentSession, lagosToday, LEVEL_LABELS } from "@/lib/study";
 import { askForMentor, memberLogout } from "@/server/actions/public";
 import { getMemberNotices } from "@/server/content";
 import { db } from "@/server/db";
+import { getElections } from "@/server/elections";
 import { currentMember } from "@/server/member-auth";
 
 export const metadata: Metadata = { title: "My membership" };
@@ -22,7 +23,7 @@ export default async function MemberPage({ params }: PageProps<"/[lang]/yaksa/me
   const me = await currentMember();
   if (!me) redirect(`/${lang}/yaksa/login`);
   const t = tr(lang);
-  const notices = await getMemberNotices();
+  const [notices, [election]] = await Promise.all([getMemberNotices(), getElections()]);
   const [places, request] = await Promise.all([
     db.eventRegistration.findMany({ where: { membershipId: me.id, cancelledAt: null, post: { status: "PUBLISHED", happensAt: { gt: new Date() } } }, include: { post: true }, orderBy: { post: { happensAt: "asc" } } }),
     db.mentorRequest.findFirst({ where: { membershipId: me.id, status: { not: "CLOSED" } }, include: { mentor: true }, orderBy: { createdAt: "desc" } }),
@@ -88,7 +89,13 @@ export default async function MemberPage({ params }: PageProps<"/[lang]/yaksa/me
         <div className="split">
           <div>
             <h2 style={{ marginBottom: 16 }}>{t("Notices", "Sanarwa")}</h2>
-            {notices.length === 0 && <p>{t("No notices.", "Babu sanarwa.")}</p>}
+            {election && (
+              <article>
+                <h3><Link href={`/${lang}/yaksa/elections`}>{t(election.titleEn, election.titleHa)}</Link></h3>
+                <p className="when">{{ NOTICE: t("Election notice", "Sanarwar zaɓe"), CANDIDATES: t("The candidates are out", "An fitar da 'yan takara"), RESULTS: t("The results are out", "Sakamako ya fito") }[election.stage]} · {formatDate(election.heldAt, lang)}</p>
+              </article>
+            )}
+            {notices.length === 0 && !election && <p>{t("No notices.", "Babu sanarwa.")}</p>}
             {notices.map((n) => <article key={n.id}><h3>{postTitle(n, lang)}</h3><PostWhen lang={lang} post={n} /><Prose>{postBody(n, lang)}</Prose></article>)}
           </div>
           <div>

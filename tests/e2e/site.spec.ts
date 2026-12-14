@@ -188,8 +188,10 @@ test("outsiders cannot open admin pages, photos or exports", async ({ page, requ
     const r = await request.get(p, { maxRedirects: 0 });
     expect([307, 303], p).toContain(r.status());
   }
-  await page.goto("/en/yaksa/member");
-  await expect(page).toHaveURL(/yaksa\/login/);
+  for (const p of ["member", "elections"]) {
+    await page.goto(`/en/yaksa/${p}`);
+    await expect(page).toHaveURL(/yaksa\/login/);
+  }
 });
 
 test("two-factor sign-in still works when it is switched on", async ({ page }) => {
@@ -348,6 +350,47 @@ test("the Super Admin runs the gallery, map, event, mentor and Y-GIGA features",
   await expect(member.getByText("Dr Zainab Gwaji")).toBeVisible();
   await expect(member.locator("main")).not.toContainText("5550000");
   await noSerious(member);
+
+  // Election: the notice, then the candidates and results. Members never see votes early.
+  await page.goto("/admin/content/elections/new");
+  for (const l of ["Title (English)", "Title (Hausa)"]) await page.getByLabel(l).fill("EXCO election");
+  for (const l of [/^Notice.*English/, /^Notice.*Hausa/]) await page.getByLabel(l).fill("All offices are open.");
+  await page.getByLabel(/Election starts/).fill("2026-01-10T10:00");
+  await page.getByLabel(/What members can see/).selectOption("CANDIDATES");
+  await page.getByRole("button", { name: "Approve and publish" }).click();
+  await expect(page.getByText("Add the candidates first.")).toBeVisible();
+  await page.getByLabel(/What members can see/).selectOption("NOTICE");
+  await page.getByRole("button", { name: "Approve and publish" }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+  for (const [name, votes] of [["Sani Example", "41"], ["Bala Example", "12"]]) {
+    await page.getByRole("link", { name: "Add a candidate" }).click();
+    await page.getByLabel("Name", { exact: true }).fill(name);
+    await page.getByLabel("Office (English)").fill("President");
+    await page.getByLabel("Office (Hausa)").fill("Shugaba");
+    await page.getByLabel(/Date the candidate agreed/).fill("2026-01-02");
+    await page.getByLabel(/^Votes/).fill(votes);
+    if (votes === "41") await page.getByLabel("Elected").check();
+    await noSerious(page);
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByRole("link", { name })).toBeVisible();
+  }
+  await member.goto("/en/yaksa/member");
+  await member.getByRole("link", { name: "EXCO election" }).click();
+  await expect(member.getByText("All offices are open.")).toBeVisible();
+  await expect(member.locator("main")).not.toContainText("Sani Example");
+  await page.getByLabel(/What members can see/).selectOption("CANDIDATES");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.locator(".msg.ok").last()).toBeVisible();
+  await expect.poll(async () => { await member.reload(); return member.locator("main").innerText(); }).toContain("Sani Example");
+  await expect(member.locator("main")).not.toContainText("41");
+  await page.getByLabel(/What members can see/).selectOption("RESULTS");
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect.poll(async () => { await member.reload(); return member.locator("main").innerText(); }).toContain("Votes: 41");
+  await expect(member.getByText("Elected", { exact: true })).toHaveCount(1);
+  await noSerious(page);
+  await noSerious(member);
+  await member.setViewportSize({ width: 360, height: 740 });
+  expect(await member.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
   await context.close();
 
   // Y-GIGA: the sheet finds the registered pupil.
@@ -374,6 +417,47 @@ test("the portal address opens YAKSA, and bare addresses follow the visitor's la
   expect(portal.headers().location).toContain("/en/yaksa");
   const hausa = await request.get("/history", { headers: { "accept-language": "ha-NG,ha;q=0.9,en;q=0.8" }, maxRedirects: 0 });
   expect(hausa.headers().location).toContain("/ha/history");
+});
+
+test("page views are counted without cookies, and shown to admins", async ({ page, browser }) => {
+  const context = await browser.newContext();
+  const visitor = await context.newPage();
+  const { Client } = await import("pg");
+  const c = new Client({ connectionString: process.env.DATABASE_URL_TEST });
+  await c.connect();
+  await c.query('DELETE FROM "PageView"');
+  const rows = async () => (await c.query('SELECT "path", "lang", "views", "visits" FROM "PageView" ORDER BY "path", "lang"')).rows;
+  await visitor.goto("/en/mosques");
+  await expect.poll(rows).toEqual([{ path: "mosques", lang: "en", views: 1, visits: 1 }]);
+  // Moving inside the site adds views, not visits. A reload is not a new visit either.
+  await visitor.getByRole("link", { name: "Health", exact: true }).click();
+  await expect.poll(async () => (await rows())[0]).toEqual({ path: "health", lang: "en", views: 1, visits: 0 });
+  await visitor.getByRole("link", { name: "Hausa" }).click();
+  await expect.poll(async () => (await rows())[1]).toEqual({ path: "health", lang: "ha", views: 1, visits: 0 });
+  await visitor.reload();
+  await expect.poll(async () => (await rows())[1]).toEqual({ path: "health", lang: "ha", views: 2, visits: 0 });
+  expect((await context.cookies()).map((k) => k.name)).toEqual(["yk_lang"]);
+  await context.close();
+  // Earlier days, so the chart has a shape.
+  await c.query(`INSERT INTO "PageView" SELECT d::date, 'history', 'ha', 20 + (extract(day from d)::int * 7) % 45, 9 FROM generate_series(now() - interval '80 days', now() - interval '1 day', '1 day') d`);
+  await c.end();
+
+  await page.goto("/admin/login");
+  await page.getByLabel("Username").fill("board");
+  await page.getByLabel("Password").fill("a much better phrase 9");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("link", { name: "Visitors" }).click();
+  await expect(page.getByRole("cell", { name: "Mosques" })).toBeVisible();
+  await page.locator(".slot").nth(20).hover();
+  await expect(page.locator(".tip")).toContainText("9 visits");
+  await noSerious(page);
+  await page.getByRole("link", { name: "Last 90 days" }).click();
+  await expect(page.locator(".slot")).toHaveCount(90);
+  await page.setViewportSize({ width: 360, height: 740 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await page.locator(".chart").focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.locator(".tip")).toContainText("9 visits");
 });
 
 test("public pages are accessible and fit a small phone", async ({ page }) => {

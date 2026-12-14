@@ -40,6 +40,7 @@ const nextConfig: NextConfig = {
       },
       { source: "/admin/:path*", headers: privatePages },
       { source: "/:lang/yaksa/member", headers: privatePages },
+      { source: "/:lang/yaksa/elections", headers: privatePages },
       { source: "/:lang/yaksa/card/:path*", headers: privatePages },
     ];
   },

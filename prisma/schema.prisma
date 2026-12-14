@@ -432,6 +432,51 @@ model MapArea {
   updatedAt DateTime      @updatedAt @db.Timestamptz(3)
 }
 
+// ---------- Elections ----------
+
+/// What members can see of a published election.
+enum ElectionStage {
+  NOTICE
+  CANDIDATES
+  RESULTS
+}
+
+/// Shown to signed-in members only. Voting itself happens offline.
+model Election {
+  id               String        @id @default(uuid(7)) @db.Uuid
+  titleEn          String        @db.VarChar(160)
+  titleHa          String        @db.VarChar(160)
+  noticeEn         String
+  noticeHa         String
+  nominationsClose DateTime?     @db.Timestamptz(3)
+  heldAt           DateTime      @db.Timestamptz(3)
+  location         String?       @db.VarChar(200)
+  stage            ElectionStage @default(NOTICE)
+  status           PublishStatus @default(DRAFT)
+  updatedAt        DateTime      @updatedAt @db.Timestamptz(3)
+
+  candidates Candidate[]
+}
+
+model Candidate {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  electionId  String   @db.Uuid
+  election    Election @relation(fields: [electionId], references: [id], onDelete: Cascade)
+  name        String   @db.VarChar(160)
+  officeEn    String   @db.VarChar(120)
+  officeHa    String   @db.VarChar(120)
+  statementEn String?  @db.VarChar(2000)
+  statementHa String?  @db.VarChar(2000)
+  /// The candidate agreed to be listed. A guardian agrees for anyone under 18.
+  consentDate DateTime @db.Date
+  /// Empty until the count, and for a candidate returned unopposed.
+  votes       Int?
+  elected     Boolean  @default(false)
+  sort        Int      @default(0)
+
+  @@index([electionId])
+}
+
 // ---------- Mentorship ----------
 
 enum MentorStatus {
@@ -545,6 +590,20 @@ model Message {
   body      String      @db.VarChar(3000)
   handled   Boolean     @default(false)
   createdAt DateTime    @default(now()) @db.Timestamptz(3)
+}
+
+/// Daily totals only. Nothing about the visitor is kept.
+model PageView {
+  /// The day in Nigeria.
+  day    DateTime @db.Date
+  /// Without the language: "" is the home page.
+  path   String   @db.VarChar(80)
+  lang   String   @db.VarChar(2)
+  views  Int      @default(0)
+  /// Views that began a visit: the person came from outside the site.
+  visits Int      @default(0)
+
+  @@id([day, path, lang])
 }
 
 model RateLimit {

@@ -4,10 +4,13 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import type { GigaCategory } from "@/generated/prisma/enums";
 import type { ActionState } from "@/lib/action-state";
+import { CANDIDATE_FIELDS, parseContent } from "@/lib/content-types";
 import { GIGA_CATEGORIES } from "@/lib/giga";
+import { can, PUBLISHERS } from "@/lib/permissions";
 import { requireAdmin } from "../admin-auth";
 import { audit } from "../audit";
 import { db } from "../db";
+import { changeCandidate } from "../elections";
 import { checkIn } from "../events";
 import { importBatch, MAX_ROWS, readCsv } from "../giga";
 import { matchRequest } from "../mentors";
@@ -89,6 +92,21 @@ export async function markPresent(_: ActionState, form: FormData): Promise<Actio
   if (!r) return { errors: { memberNo: "No verified member has that ID." }, message: "Not found." };
   refresh();
   return { ok: true, message: r.again ? `${r.name} was already marked present.` : `${r.name} is marked present.` };
+}
+
+// ---------- Elections ----------
+
+export async function saveCandidate(_: ActionState, form: FormData): Promise<ActionState> {
+  const me = await requireAdmin("content.edit");
+  const [electionId, id] = [str(form, "electionId"), str(form, "id")];
+  if (!isUuid(electionId) || (id && !isUuid(id))) return { message: "Candidate not found." };
+  const remove = form.get("intent") === "delete";
+  const { data, errors } = parseContent(CANDIDATE_FIELDS, form);
+  if (!remove && Object.keys(errors).length) return { errors, message: "Some fields need attention." };
+  const r = await changeCandidate(electionId, id || null, remove ? null : (data as Parameters<typeof changeCandidate>[2]), { id: me.id, publisher: can(me.role, "elections.publish") });
+  if (r === "locked") return { message: `Members can see this list. Only ${PUBLISHERS["elections.publish"]} can change it.` };
+  if (r === "missing") return { message: "This candidate no longer exists." };
+  redirect(`/admin/content/elections/${electionId}`);
 }
 
 // ---------- Mentorship ----------

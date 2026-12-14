@@ -1,7 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import type { AdminRole } from "@/generated/prisma/enums";
+import type { AdminRole, ElectionStage } from "@/generated/prisma/enums";
 import type { ActionState } from "@/lib/action-state";
 import { CONTENT_TYPES, isContentType, parseContent, type Field } from "@/lib/content-types";
 import { can, publishPermission, PUBLISHERS, ROLE_LABELS } from "@/lib/permissions";
@@ -9,6 +9,7 @@ import { currentSession, endAdminSession, requireAdmin, startAdminSession, twoFa
 import { audit } from "../audit";
 import { checkPassword, decrypt, hashPassword, randomCode, verifyTotp } from "../crypto";
 import { db } from "../db";
+import { stageProblem } from "../elections";
 import { reissueActivation, rejectMembership, verifyMembership } from "../members";
 import { allow, clientKey } from "../rate-limit";
 
@@ -190,6 +191,11 @@ export async function saveContent(_: ActionState, form: FormData): Promise<Actio
   if (live && typeName === "pages") for (const k of ["bodyEn", "bodyHa"]) if (!data[k]) errors[k] ??= "Both languages are needed before publishing.";
   if (live && typeName === "photos" && !data.consent) errors.consent ??= "Confirm this before publishing.";
   if (typeName === "posts" && data.registration && (data.kind !== "EVENT" || !data.happensAt)) errors.registration = "Only an event with a start time can take registrations.";
+  if (typeName === "elections" && data.heldAt instanceof Date) {
+    if (data.nominationsClose instanceof Date && data.nominationsClose > data.heldAt) errors.nominationsClose ??= "Nominations must close before the election.";
+    const problem = live && data.stage ? await stageProblem(existing?.id, data.stage as ElectionStage, data.heldAt) : null;
+    if (problem) errors.stage ??= problem;
+  }
   if (data.photoId && !(await db.galleryPhoto.count({ where: { id: String(data.photoId) } }))) errors.photoId = "That photo was deleted. Choose another.";
   if (Object.keys(errors).length) return { errors, message: "Some fields need attention." };
 
