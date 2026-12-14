@@ -36,6 +36,8 @@ async function signIn(page: Page, username: string, base = "") {
 }
 
 const noSerious = async (page: Page) => {
+  // After a click inside the site, the title can arrive a moment after the page.
+  await expect(page).toHaveTitle(/./);
   const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
 };
@@ -218,7 +220,7 @@ test("the member opens the account, updates the class, and the card checks out w
 });
 
 test("outsiders cannot open admin pages, photos or exports", async ({ page, request }) => {
-  for (const p of ["/admin", "/admin/members", "/admin/team", "/admin/members/export", "/admin/photo/00000000-0000-7000-8000-000000000000"]) {
+  for (const p of ["/admin", "/admin/members", "/admin/team", "/admin/records", "/admin/members/export", "/admin/photo/00000000-0000-7000-8000-000000000000"]) {
     const r = await request.get(p, { maxRedirects: 0 });
     expect([307, 303], p).toContain(r.status());
   }
@@ -492,6 +494,22 @@ test("page views are counted without cookies, and shown to admins", async ({ pag
   await page.locator(".chart").focus();
   await page.keyboard.press("ArrowLeft");
   await expect(page.locator(".tip")).toContainText("9 visits");
+});
+
+test("the trustees choose how long records are kept", async ({ page }) => {
+  await signIn(page, "trustee");
+  await page.getByRole("link", { name: "Old records" }).click();
+  await expect(page.getByText("Kept for good.")).toHaveCount(3);
+  page.on("dialog", (d) => d.accept());
+  await page.getByLabel("Keep: members who have finished").selectOption("60");
+  await page.locator("section", { has: page.getByRole("heading", { name: "Members who have finished" }) }).getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText("Saved. Nothing is deleted for the next 30 days.")).toBeVisible();
+  await expect(page.getByText("Deleted after 5 years.")).toBeVisible();
+  await expect(page.getByText("Nobody.")).toBeVisible();
+  await expect(page.getByText(/Muna goge bayanan memba shekaru 5/)).toBeVisible();
+  await noSerious(page);
+  await page.setViewportSize({ width: 360, height: 740 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });
 
 test("public pages are accessible and fit a small phone", async ({ page }) => {

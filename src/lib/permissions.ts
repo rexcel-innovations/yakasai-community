@@ -29,6 +29,8 @@ const GRANTS = {
   "messages.view": ["SECRETARY", "PRO", "ZUMUNTA", "EDITORIAL_BOARD"],
   /** Only those who may open the member list, because a message reaches members and guardians. */
   "messages.send": ["PRESIDENT", "SECRETARY"],
+  /** Data protection belongs to the trustees. */
+  "retention.manage": ["BOT"],
   "team.manage": [],
   "audit.view": ["BOT"],
 } satisfies Record<string, AdminRole[]>;
