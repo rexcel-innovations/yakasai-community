@@ -311,7 +311,7 @@ YAKSA also holds answers people gave to the Y-GIGA forms about pupils, students,
 
 ## Why
 
-YAKSA uses registrations to confirm who qualifies for membership, issue member IDs and plan support such as tutorials and exam help. It uses mentor details to match students with mentors, and the Y-GIGA answers to plan for the community.
+YAKSA uses registrations to confirm who qualifies for membership, issue member IDs and plan support such as tutorials and exam help. It also uses the phone number and email to tell people the result of a registration, and to send members news such as meetings and exam support. Messages about school pupils and anyone under 18 go to the parent or guardian. It uses mentor details to match students with mentors, and the Y-GIGA answers to plan for the community.
 
 ## Who sees it
 
@@ -319,6 +319,7 @@ YAKSA uses registrations to confirm who qualifies for membership, issue member I
 - Member photos are seen only by those same people.
 - The President, the Secretary and Rexcel Innovations can open the Y-GIGA answers and the mentorship requests.
 - A mentor's name, work and phone number are given to the student they are matched with. If the student is under 18, the phone number goes to the parent or guardian instead.
+- Termii delivers our SMS and WhatsApp messages, and our email provider delivers our emails. They receive the phone number or email address and the text of the message.
 - Officers at an event see the names and member numbers of those who registered.
 - Gallery photos are published only when everyone recognisable in them agreed.
 - We never publish a child's name, phone number, address or school. A child's photo appears in the gallery only if the parent or guardian agreed.
@@ -331,6 +332,8 @@ A parent or guardian registers anyone in pre-school, primary or secondary school
 ## Your rights
 
 Under the Nigeria Data Protection Act 2023 you can ask to see your record, correct it, or have it deleted. You can also withdraw your consent. Write to us through the contact page.
+
+To stop news messages, sign in and choose "Stop messages", or ask a YAKSA officer.
 
 ## Cookies
 
@@ -351,7 +354,7 @@ YAKSA kuma tana riƙe da amsoshin da mutane suka bayar a fom ɗin Y-GIGA game da
 
 ## Dalili
 
-YAKSA tana amfani da rajistar ne domin tabbatar da wanda ya cancanta, ba da lambar memba, da tsara tallafi kamar darussa da taimakon jarabawa. Tana amfani da bayanan jagorori domin haɗa su da ɗalibai, da amsoshin Y-GIGA domin tsara ayyukan al'umma.
+YAKSA tana amfani da rajistar ne domin tabbatar da wanda ya cancanta, ba da lambar memba, da tsara tallafi kamar darussa da taimakon jarabawa. Tana kuma amfani da lambar waya da imel domin sanar da sakamakon rajista, da aika wa mambobi labarai kamar taruka da taimakon jarabawa. Saƙonni game da 'yan makaranta da waɗanda ba su kai shekara 18 ba suna zuwa ga iyaye ko mai kula. Tana amfani da bayanan jagorori domin haɗa su da ɗalibai, da amsoshin Y-GIGA domin tsara ayyukan al'umma.
 
 ## Wanda yake gani
 
@@ -359,6 +362,7 @@ YAKSA tana amfani da rajistar ne domin tabbatar da wanda ya cancanta, ba da lamb
 - Waɗannan mutanen ne kaɗai ke ganin hotunan mambobi.
 - Shugaba, Sakatare da Rexcel Innovations suna iya buɗe amsoshin Y-GIGA da buƙatun neman jagora.
 - Ana ba da sunan jagora, aikinsa da lambar wayarsa ga ɗalibin da aka haɗa shi da shi. Idan ɗalibin bai kai shekara 18 ba, iyaye ko mai kula da shi ake ba lambar wayar.
+- Termii ne ke isar da saƙonninmu na SMS da WhatsApp, kuma kamfanin imel ɗinmu ne ke isar da imel. Suna karɓar lambar waya ko adireshin imel da rubutun saƙon.
 - Jami'an taro suna ganin sunaye da lambobin memba na waɗanda suka yi rajista.
 - Ana wallafa hotuna ne kawai idan duk wanda ake iya ganewa a ciki ya amince.
 - Ba ma taɓa wallafa sunan yaro, lambar wayarsa, adireshinsa ko makarantarsa. Hoton yaro yana fitowa ne kawai idan iyayensa ko mai kula da shi sun amince.
@@ -371,6 +375,8 @@ Iyaye ko mai kula ne ke yi wa duk wanda yake nazare, firamare ko sakandare rajis
 ## Haƙƙinku
 
 A ƙarƙashin Dokar Kare Bayanai ta Nijeriya ta 2023, kuna iya neman ganin bayananku, gyara su, ko a goge su. Kuna kuma iya janye izininku. Rubuto mana ta shafin tuntuɓa.
+
+Domin dakatar da saƙonnin labarai, shiga asusunka ka zaɓi "Dakatar da saƙonni", ko ka gaya wa jami'in YAKSA.
 
 ## Kukis
 

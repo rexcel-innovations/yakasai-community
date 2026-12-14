@@ -1,6 +1,7 @@
 "use server";
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { z } from "zod";
 import { FIELD_VALUES } from "@/lib/mentorship";
 import { parsePhoneNumberFromString } from "libphonenumber-js";
@@ -13,6 +14,7 @@ import { db } from "../db";
 import { currentMember, endMemberSession, startMemberSession } from "../member-auth";
 import { joinEvent, leaveEvent } from "../events";
 import { activateMember, createRegistration, findByReference, updateStudy } from "../members";
+import { drain, notify } from "../outbox";
 import { portrait } from "../photos";
 import { allow, clientKey } from "../rate-limit";
 
@@ -47,7 +49,11 @@ export async function register(_: ActionState, form: FormData): Promise<ActionSt
     photo = await portrait(file);
     if (!photo) return checkFields(lang, { photo: "photo" });
   }
-  const reference = await createRegistration(parsed, photo);
+  const reference = await createRegistration(parsed, photo, lang);
+  after(async () => {
+    await notify("received", { reference });
+    await drain();
+  });
   return { ok: true, reveal: { label: "reference", value: reference } };
 }
 
@@ -109,6 +115,18 @@ export async function updateMyStudy(_: ActionState, form: FormData): Promise<Act
   if (!study.success) return checkFields(lang, fieldErrors(study.error));
   await updateStudy(me.id, study.data);
   return { ok: true, message: tr(lang)("Saved for this session.", "An adana na wannan zangon karatu.") };
+}
+
+/** The member's own choice to stop or restart messages sent to groups. */
+export async function setMessages(_: ActionState, form: FormData): Promise<ActionState> {
+  const lang = langOf(form);
+  const t = tr(lang);
+  const me = await currentMember();
+  if (!me) redirect(`/${lang}/yaksa/login`);
+  const messagesOff = form.get("intent") === "stop";
+  await db.membership.update({ where: { id: me.id }, data: { messagesOff } });
+  refresh();
+  return { ok: true, message: messagesOff ? t("You will not get group messages.", "Ba za a ƙara aika maka saƙonnin ƙungiya ba.") : t("You will get group messages.", "Za a riƙa aika maka saƙonnin ƙungiya.") };
 }
 
 const messageSchema = z.object({

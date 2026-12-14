@@ -1,5 +1,7 @@
 "use server";
+import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { z } from "zod";
 import type { AdminRole, ElectionStage } from "@/generated/prisma/enums";
 import type { ActionState } from "@/lib/action-state";
@@ -11,6 +13,7 @@ import { checkPassword, decrypt, hashPassword, randomCode, verifyTotp } from "..
 import { db } from "../db";
 import { stageProblem } from "../elections";
 import { reissueActivation, rejectMembership, verifyMembership } from "../members";
+import { drain, notify } from "../outbox";
 import { allow, clientKey } from "../rate-limit";
 
 const str = (form: FormData, k: string) => String(form.get(k) ?? "").trim();
@@ -98,6 +101,10 @@ export async function verifyMember(_: ActionState, form: FormData): Promise<Acti
   if (form.get("born") !== "on" || form.get("lives") !== "on") return { message: "Tick both boxes once you have checked them offline." };
   const r = isUuid(id) ? await verifyMembership(id, me.id) : null;
   if (!r) return { message: "This registration was already verified. Reload the page." };
+  after(async () => {
+    await notify("verified", { id });
+    await drain();
+  });
   return {
     ok: true,
     message: `Verified. Member ID ${r.memberNo}.`,
@@ -120,6 +127,17 @@ export async function reissueCode(_: ActionState, form: FormData): Promise<Actio
   const code = isUuid(id) ? await reissueActivation(id, me.id) : null;
   if (!code) return { message: "Only verified members can have a code." };
   return { ok: true, reveal: { label: "New activation code. It is not shown again.", value: code } };
+}
+
+/** For a member or guardian who asks an officer to stop the messages. */
+export async function setMemberMessages(_: ActionState, form: FormData): Promise<ActionState> {
+  const me = await requireAdmin("members.review");
+  const id = str(form, "id");
+  const messagesOff = form.get("intent") === "stop";
+  if (!isUuid(id) || !(await db.membership.updateMany({ where: { id }, data: { messagesOff } })).count) return { message: "This member no longer exists." };
+  await audit({ adminId: me.id, action: "member.messages", entityType: "Membership", entityId: id, detail: messagesOff ? "Stopped group messages" : "Restarted group messages" });
+  refresh();
+  return { ok: true, message: messagesOff ? "Group messages stopped." : "Group messages restarted." };
 }
 
 const duesSchema = z.object({

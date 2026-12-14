@@ -4,6 +4,7 @@ import { toCsv } from "@/lib/csv";
 import { guessColumns, guessDateOrder, parseSheetDate } from "@/lib/giga";
 import { rankMentors } from "@/lib/mentorship";
 import { axisTop, buckets, countedPage, share } from "@/lib/stats";
+import { quietHours, smsPages, smsProblems, smsText } from "@/lib/messages";
 import { can, publishPermission } from "@/lib/permissions";
 import { parseRegistration } from "@/lib/registration";
 import { ageOn, currentSession, lagosToday, needsGuardian } from "@/lib/study";
@@ -127,6 +128,13 @@ it("ranks mentors by field, then gender, then load, and leaves out full ones", (
   const m = (id: string, field: string, gender: string, active: number) => ({ id, field, gender, active, capacity: 2 });
   const ranked = rankMentors([m("other", "LAW", "FEMALE", 0), m("full", "HEALTH", "FEMALE", 2), m("man", "HEALTH", "MALE", 0), m("busy", "HEALTH", "FEMALE", 1), m("best", "HEALTH", "FEMALE", 0)], { field: "HEALTH", gender: "FEMALE" });
   expect(ranked.map((r) => r.id)).toEqual(["best", "busy", "man", "other"]);
+});
+
+it("writes Hausa for a basic SMS, and counts what it costs", () => {
+  expect(smsText("Ɗalibi ya ƙi ɓata “lokaci” – ₦500")).toBe('Dalibi ya ki bata "lokaci" - N500');
+  expect(smsProblems("Barka 🎉 عيد ƙ")).toEqual(["🎉", "ع", "ي", "د"]);
+  expect([smsPages(""), smsPages("a".repeat(160)), smsPages("a".repeat(161)), smsPages("'" + "a".repeat(69)), smsPages("'" + "a".repeat(70))]).toEqual([0, 1, 2, 1, 2]);
+  expect([quietHours(new Date("2026-12-14T06:59:00Z")), quietHours(new Date("2026-12-14T07:00:00Z")), quietHours(new Date("2026-12-14T19:00:00Z"))]).toEqual([true, false, true]);
 });
 
 describe("content and export", () => {

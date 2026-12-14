@@ -43,6 +43,7 @@ export default async function Members({ searchParams }: PageProps<"/admin/member
       </form>
       <div className="row" style={{ justifyContent: "space-between" }}>
         <strong>{total === 1 ? "1 record" : `${total} records`}</strong>
+        {can(me.role, "messages.send") && total > 0 && !values.q && <Link className="btn line small" href={`/admin/outbox?${toQuery({ ...values, status: undefined })}`}>Message this group</Link>}
         {can(me.role, "members.export") && total > 0 && <a className="btn line small" href={`/admin/members/export?${toQuery(values)}`}>Export this list (CSV)</a>}
       </div>
       <div className="scroll">

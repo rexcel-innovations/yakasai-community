@@ -7,7 +7,7 @@ import { GIGA_LABELS } from "@/lib/giga";
 import { formatDate, naira } from "@/lib/i18n";
 import { can } from "@/lib/permissions";
 import { ageOn, currentSession, lagosToday, LEVEL_LABELS } from "@/lib/study";
-import { recordDues, reissueCode, rejectMember, verifyMember } from "@/server/actions/admin";
+import { recordDues, reissueCode, rejectMember, setMemberMessages, verifyMember } from "@/server/actions/admin";
 import { requireAdmin } from "@/server/admin-auth";
 import { audit } from "@/server/audit";
 import { db } from "@/server/db";
@@ -118,6 +118,16 @@ export default async function Member({ params }: PageProps<"/admin/members/[id]"
               <h2>Lost code or password</h2>
               <ActionForm action={reissueCode} submit="Issue a new activation code" submitClass="btn line" confirm="This cancels the member's current password. Continue?">
                 <input type="hidden" name="id" value={m.id} />
+              </ActionForm>
+            </section>
+          )}
+          {reviewer && m.status === "VERIFIED" && (
+            <section>
+              <h2>Group messages</h2>
+              <p>{m.messagesOff ? "Stopped. Messages to groups leave this member out." : "On. This member, or the guardian, gets messages sent to groups."}</p>
+              <ActionForm action={setMemberMessages}>
+                <input type="hidden" name="id" value={m.id} />
+                <div><button className="btn line" name="intent" value={m.messagesOff ? "start" : "stop"}>{m.messagesOff ? "Restart messages" : "Stop messages"}</button></div>
               </ActionForm>
             </section>
           )}

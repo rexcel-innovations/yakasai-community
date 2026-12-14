@@ -9,7 +9,7 @@ import { UpdateStudyForm } from "@/components/registration-form";
 import { formatDate, isLang, naira, tr } from "@/lib/i18n";
 import { FIELDS, fieldLabel } from "@/lib/mentorship";
 import { ageOn, currentSession, lagosToday, LEVEL_LABELS } from "@/lib/study";
-import { askForMentor, memberLogout } from "@/server/actions/public";
+import { askForMentor, memberLogout, setMessages } from "@/server/actions/public";
 import { getMemberNotices } from "@/server/content";
 import { db } from "@/server/db";
 import { getElections } from "@/server/elections";
@@ -97,6 +97,11 @@ export default async function MemberPage({ params }: PageProps<"/[lang]/yaksa/me
             )}
             {notices.length === 0 && !election && <p>{t("No notices.", "Babu sanarwa.")}</p>}
             {notices.map((n) => <article key={n.id}><h3>{postTitle(n, lang)}</h3><PostWhen lang={lang} post={n} /><Prose>{postBody(n, lang)}</Prose></article>)}
+            <h3 style={{ margin: "24px 0 8px" }}>{t("Messages to your phone or email", "Saƙonni zuwa waya ko imel")}</h3>
+            <p>{me.messagesOff ? t("YAKSA does not send you group messages.", "YAKSA ba ta aika maka saƙonnin ƙungiya.") : t("YAKSA may send news to you, or to your parent or guardian if you are in school or under 18.", "YAKSA na iya aika maka labarai, ko ta aika wa iyayenka ko mai kula da kai idan kana makaranta ko ba ka kai shekara 18 ba.")}</p>
+            <ActionForm action={setMessages} lang={lang}>
+              <div><button className="btn line small" name="intent" value={me.messagesOff ? "start" : "stop"}>{me.messagesOff ? t("Restart messages", "Dawo da saƙonni") : t("Stop messages", "Dakatar da saƙonni")}</button></div>
+            </ActionForm>
           </div>
           <div>
             <h2 style={{ marginBottom: 16 }}>{t("Union dues", "Kuɗin ƙungiya")}</h2>

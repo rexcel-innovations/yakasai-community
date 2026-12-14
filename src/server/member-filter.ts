@@ -1,6 +1,6 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
-import { CLASSES, LEVELS } from "@/lib/study";
+import { CLASSES, LEVEL_LABELS, LEVELS, type Level } from "@/lib/study";
 
 export const STATUS = { PENDING: ["Waiting", "wait"], VERIFIED: ["Verified", "good"], REJECTED: ["Not verified", "bad"] } as const;
 
@@ -34,3 +34,16 @@ export function memberFilter(params: Record<string, string | string[] | undefine
 }
 
 export const toQuery = (values: Record<string, string | undefined>) => new URLSearchParams(Object.entries(values).filter((e): e is [string, string] => !!e[1])).toString();
+
+/** A group to send a message to. Leaves out the name search, which would pick out one person. */
+export function audienceFilter(params: Record<string, string | string[] | undefined>) {
+  const { where, values } = memberFilter({ ...params, q: undefined, status: undefined });
+  const words = [
+    values.level && LEVEL_LABELS[values.level as Level][0],
+    values.className,
+    values.ward && `Yakasai ${values.ward}`,
+    values.gender && (values.gender === "MALE" ? "Male" : "Female"),
+    values.school && `school: ${values.school}`,
+  ].filter(Boolean);
+  return { where, values, label: words.join(", ") || "All verified members" };
+}

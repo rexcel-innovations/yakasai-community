@@ -45,6 +45,7 @@ model AdminUser {
   gigaBatches   GigaBatch[]
   matches       MentorRequest[]
   checkIns      EventRegistration[]
+  broadcasts    Broadcast[]
 }
 
 model AdminSession {
@@ -151,6 +152,10 @@ model Membership {
   supportNeeded       String?          @db.VarChar(300)
   volunteer           Boolean          @default(false)
   session             String           @db.VarChar(9)
+  /// The language of the registration form, used for messages to this member.
+  lang                String           @default("en") @db.VarChar(2)
+  /// Asked not to get messages sent to groups.
+  messagesOff         Boolean          @default(false)
   submittedAt         DateTime         @default(now()) @db.Timestamptz(3)
   reviewedById        String?          @db.Uuid
   reviewedBy          AdminUser?       @relation(fields: [reviewedById], references: [id], onDelete: Restrict)
@@ -167,6 +172,7 @@ model Membership {
   mentor   Mentor?
   requests MentorRequest[]
   events   EventRegistration[]
+  messages Delivery[]
 
   @@index([status, submittedAt])
   @@index([level])
@@ -590,6 +596,62 @@ model Message {
   body      String      @db.VarChar(3000)
   handled   Boolean     @default(false)
   createdAt DateTime    @default(now()) @db.Timestamptz(3)
+}
+
+// ---------- Messages we send ----------
+
+enum Channel {
+  SMS
+  WHATSAPP
+  EMAIL
+}
+
+enum DeliveryStatus {
+  QUEUED
+  SENDING
+  /// The provider accepted it. Whether the phone received it is not tracked.
+  SENT
+  /// Certainly not sent, so it is safe to try again.
+  FAILED
+  /// No clear answer, so it may have arrived. Never retried.
+  UNKNOWN
+}
+
+/// One message an officer sent to a group of members.
+model Broadcast {
+  id          String    @id @db.Uuid
+  channel     Channel
+  /// Who it went to, in words, such as "SS3, Yakasai A".
+  audience    String    @db.VarChar(400)
+  subject     String?   @db.VarChar(120)
+  body        String    @db.VarChar(5000)
+  createdById String    @db.Uuid
+  createdBy   AdminUser @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+
+  deliveries Delivery[]
+}
+
+/// One message to one phone or address. Without a broadcast it is an automatic notice.
+model Delivery {
+  id           String         @id @default(uuid(7)) @db.Uuid
+  broadcastId  String?        @db.Uuid
+  broadcast    Broadcast?     @relation(fields: [broadcastId], references: [id], onDelete: Cascade)
+  membershipId String         @db.Uuid
+  membership   Membership     @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  channel      Channel
+  address      String         @db.VarChar(254)
+  /// Notices only. A broadcast keeps its text once.
+  subject      String?        @db.VarChar(120)
+  body         String?        @db.VarChar(1000)
+  status       DeliveryStatus @default(QUEUED)
+  error        String?        @db.VarChar(300)
+  queuedAt     DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime       @default(now()) @updatedAt @db.Timestamptz(3)
+
+  @@unique([broadcastId, address])
+  @@index([status, queuedAt])
+  @@index([membershipId])
 }
 
 /// Daily totals only. Nothing about the visitor is kept.
