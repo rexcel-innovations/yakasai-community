@@ -3,6 +3,7 @@ import { CONTENT_TYPES, parseContent } from "@/lib/content-types";
 import { toCsv } from "@/lib/csv";
 import { guessColumns, guessDateOrder, parseSheetDate } from "@/lib/giga";
 import { rankMentors } from "@/lib/mentorship";
+import { axisTop, buckets, countedPage, share } from "@/lib/stats";
 import { can, publishPermission } from "@/lib/permissions";
 import { parseRegistration } from "@/lib/registration";
 import { ageOn, currentSession, lagosToday, needsGuardian } from "@/lib/study";
@@ -63,6 +64,30 @@ describe("two-factor codes", () => {
     expect(verifyTotp(secret, "287082", 1, 59_000)).toBeNull();
   });
   it("encrypts and decrypts a secret", () => expect(decrypt(encrypt(secret))).toBe(secret));
+});
+
+describe("visitor statistics", () => {
+  it("counts public pages only", () => {
+    expect(countedPage("/ha")).toEqual({ lang: "ha", path: "" });
+    expect(countedPage("/en/yaksa/about")).toEqual({ lang: "en", path: "yaksa/about" });
+    expect(countedPage("/en/news/0193c0de-0000-7000-8000-000000000001")?.path).toMatch(/^news\//);
+    for (const p of ["/en/yaksa/member", "/en/yaksa/elections", "/en/yaksa/card/abc", "/en/yaksa/activate", "/admin", "/en/nothing", "/en/news/1", "/fr/history", ""]) expect(countedPage(p), p).toBeNull();
+  });
+  it("fills empty days, and groups a year by month", () => {
+    const rows = [{ day: "2026-12-14", views: 5, visits: 2 }, { day: "2026-12-12", views: 1, visits: 1 }, { day: "2026-12-01", views: 9, visits: 9 }];
+    const week = buckets(rows, "2026-12-14", 7);
+    expect(week.map((b) => b.views)).toEqual([0, 0, 0, 0, 1, 0, 5]);
+    expect(week[0].short).toBe("8 Dec");
+    const year = buckets(rows, "2026-12-14", 365);
+    expect(year.at(-1)).toMatchObject({ label: "December 2026", views: 15, visits: 12 });
+    expect(new Set(year.map((b) => b.label)).size).toBe(year.length);
+  });
+  it("does not round a share up to all, or down to none", () => {
+    expect([share(0, 9), share(1, 1000), share(1, 2), share(999, 1000), share(9, 9)]).toEqual([0, 1, 50, 99, 100]);
+  });
+  it("picks a round axis", () => {
+    expect([0, 1, 3, 5, 11, 41, 100, 101].map(axisTop)).toEqual([2, 2, 4, 10, 20, 100, 100, 200]);
+  });
 });
 
 describe("permissions", () => {

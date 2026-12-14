@@ -336,6 +336,8 @@ Under the Nigeria Data Protection Act 2023 you can ask to see your record, corre
 
 We use a cookie to remember your language, and another to keep you signed in. We do not use advertising or tracking cookies.
 
+We count how many times each public page is opened each day, and how many of those began a visit. We do not keep who opened it, their internet address or their device.
+
 If you open the map, your browser downloads the map pictures from OpenStreetMap, which then sees your internet address.`,
     bodyHa: `## Abin da muke tattarawa
 
@@ -373,6 +375,8 @@ A ƙarƙashin Dokar Kare Bayanai ta Nijeriya ta 2023, kuna iya neman ganin bayan
 ## Kukis
 
 Muna amfani da kuki domin tuna harshenku, da wani domin ku ci gaba da kasancewa a ciki. Ba ma amfani da kukis na talla ko bin diddigi.
+
+Muna ƙirga sau nawa ake buɗe kowane shafi a rana, da sau nawa aka fara ziyara. Ba ma adana wanda ya buɗe shafin, adireshinsa na intanet ko na'urarsa.
 
 Idan kun buɗe taswira, na'urarku tana sauke hotunan taswirar daga OpenStreetMap, wanda zai ga adireshin intanet ɗinku.`,
     editorNotes: `Draft only. Before launch:

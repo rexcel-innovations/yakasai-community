@@ -12,6 +12,7 @@ export default async function DeskLayout({ children }: { children: React.ReactNo
       <nav aria-label="Admin">
         <Lockup href="/admin" seal="zumunta" name="Yakasai admin" />
         <NavLink href="/admin">Dashboard</NavLink>
+        <NavLink href="/admin/visitors">Visitors</NavLink>
         {can(me.role, "members.view") && <NavLink href="/admin/members">Members</NavLink>}
         {can(me.role, "giga.manage") && <NavLink href="/admin/giga">Y-GIGA register</NavLink>}
         {can(me.role, "mentors.manage") && <NavLink href="/admin/mentors">Mentorship</NavLink>}

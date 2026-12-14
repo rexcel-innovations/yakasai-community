@@ -592,6 +592,20 @@ model Message {
   createdAt DateTime    @default(now()) @db.Timestamptz(3)
 }
 
+/// Daily totals only. Nothing about the visitor is kept.
+model PageView {
+  /// The day in Nigeria.
+  day    DateTime @db.Date
+  /// Without the language: "" is the home page.
+  path   String   @db.VarChar(80)
+  lang   String   @db.VarChar(2)
+  views  Int      @default(0)
+  /// Views that began a visit: the person came from outside the site.
+  visits Int      @default(0)
+
+  @@id([day, path, lang])
+}
+
 model RateLimit {
   key         String   @id @db.VarChar(120)
   count       Int

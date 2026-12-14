@@ -419,6 +419,47 @@ test("the portal address opens YAKSA, and bare addresses follow the visitor's la
   expect(hausa.headers().location).toContain("/ha/history");
 });
 
+test("page views are counted without cookies, and shown to admins", async ({ page, browser }) => {
+  const context = await browser.newContext();
+  const visitor = await context.newPage();
+  const { Client } = await import("pg");
+  const c = new Client({ connectionString: process.env.DATABASE_URL_TEST });
+  await c.connect();
+  await c.query('DELETE FROM "PageView"');
+  const rows = async () => (await c.query('SELECT "path", "lang", "views", "visits" FROM "PageView" ORDER BY "path", "lang"')).rows;
+  await visitor.goto("/en/mosques");
+  await expect.poll(rows).toEqual([{ path: "mosques", lang: "en", views: 1, visits: 1 }]);
+  // Moving inside the site adds views, not visits. A reload is not a new visit either.
+  await visitor.getByRole("link", { name: "Health", exact: true }).click();
+  await expect.poll(async () => (await rows())[0]).toEqual({ path: "health", lang: "en", views: 1, visits: 0 });
+  await visitor.getByRole("link", { name: "Hausa" }).click();
+  await expect.poll(async () => (await rows())[1]).toEqual({ path: "health", lang: "ha", views: 1, visits: 0 });
+  await visitor.reload();
+  await expect.poll(async () => (await rows())[1]).toEqual({ path: "health", lang: "ha", views: 2, visits: 0 });
+  expect((await context.cookies()).map((k) => k.name)).toEqual(["yk_lang"]);
+  await context.close();
+  // Earlier days, so the chart has a shape.
+  await c.query(`INSERT INTO "PageView" SELECT d::date, 'history', 'ha', 20 + (extract(day from d)::int * 7) % 45, 9 FROM generate_series(now() - interval '80 days', now() - interval '1 day', '1 day') d`);
+  await c.end();
+
+  await page.goto("/admin/login");
+  await page.getByLabel("Username").fill("board");
+  await page.getByLabel("Password").fill("a much better phrase 9");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByRole("link", { name: "Visitors" }).click();
+  await expect(page.getByRole("cell", { name: "Mosques" })).toBeVisible();
+  await page.locator(".slot").nth(20).hover();
+  await expect(page.locator(".tip")).toContainText("9 visits");
+  await noSerious(page);
+  await page.getByRole("link", { name: "Last 90 days" }).click();
+  await expect(page.locator(".slot")).toHaveCount(90);
+  await page.setViewportSize({ width: 360, height: 740 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+  await page.locator(".chart").focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.locator(".tip")).toContainText("9 visits");
+});
+
 test("public pages are accessible and fit a small phone", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 });
   for (const p of ["/en", "/ha", "/en/history", "/ha/education", "/ha/yaksa", "/ha/yaksa/register", "/en/yaksa/login", "/en/yaksa/mentor", "/ha/geography", "/en/gallery", "/en/news"]) {

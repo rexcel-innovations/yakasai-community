@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { LanguageSwitch, Menu, NavLink } from "@/components/nav-client";
 import { Lockup } from "@/components/lockup";
+import { ViewCounter } from "@/components/view-counter";
 import { inter } from "@/lib/font";
 import { isLang, tr } from "@/lib/i18n";
 import "../globals.css";
@@ -57,6 +58,7 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/[la
             </div>
           </div>
         </footer>
+        <ViewCounter />
       </body>
     </html>
   );

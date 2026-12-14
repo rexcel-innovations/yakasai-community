@@ -208,5 +208,22 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .breakdown i { height: 8px; background: var(--nds-color-brand-600); border-radius: var(--nds-radius-025); min-width: 2px; }
 .breakdown b { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
 
+/* Visitor chart: one series, so one colour and no legend. */
+.chart { --tick: 48px; touch-action: pan-y; }
+.plot { position: relative; height: 220px; margin: 8px 0 0 var(--tick); }
+.tick { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--nds-color-border-divider); }
+.tick span { position: absolute; right: calc(100% + 8px); top: -10px; font: var(--body-small); color: var(--nds-color-text-secondary); font-variant-numeric: tabular-nums; }
+.bars { position: absolute; inset: 0; display: flex; }
+.slot { flex: 1; display: flex; align-items: end; justify-content: center; padding: 0 1px; }
+.slot i { display: block; width: 100%; max-width: 24px; background: var(--nds-color-brand-600); border-radius: 4px 4px 0 0; }
+.slot.on { background: var(--nds-color-surface-muted); }
+.slot.on i { background: var(--nds-color-brand-800); }
+.tip { position: absolute; bottom: calc(100% + 4px); transform: translateX(-50%); width: max-content; max-width: 200px; padding: 8px 12px; display: grid; background: var(--nds-color-surface-canvas); border: 1px solid var(--nds-color-border-default); border-radius: var(--nds-radius-050); font: var(--body-small); color: var(--nds-color-text-secondary); pointer-events: none; z-index: 1; }
+.tip strong { color: var(--nds-color-text-primary); font-weight: 600; }
+.dates { display: flex; margin: 8px 0 0 var(--tick); font: var(--body-small); color: var(--nds-color-text-secondary); height: 20px; }
+.dates > span { flex: 1; display: flex; justify-content: center; }
+.dates > span > span { white-space: nowrap; width: 0; display: flex; justify-content: center; }
+summary { cursor: pointer; font: var(--label); color: var(--nds-color-action-primary-default); padding: 10px 0; }
+
 @media print { .no-print, .org-bar, .top, footer.site, .subnav, .draft, .page-head { display: none !important; } .card { width: 85.6mm; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

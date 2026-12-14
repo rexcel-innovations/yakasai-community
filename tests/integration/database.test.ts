@@ -1,6 +1,7 @@
 import { beforeAll, expect, it } from "vitest";
 import { parseRegistration } from "@/lib/registration";
 import { audit } from "@/server/audit";
+import { countView, visitorStats } from "@/server/stats";
 import { getLeaders, getPhotos } from "@/server/content";
 import { db } from "@/server/db";
 import { changeCandidate, getElections, stageProblem } from "@/server/elections";
@@ -154,6 +155,19 @@ it("shows members an election stage by stage, and locks the list once it is publ
   expect((await seen())!.candidates[0]).toMatchObject({ votes: 10, elected: true });
   expect(await db.auditEvent.count({ where: { entityId: e.id, detail: { contains: "10 votes, elected" } } })).toBe(1);
   await expect(db.candidate.update({ where: { id: a.id }, data: { votes: -1 } })).rejects.toThrow(/candidate_votes/);
+});
+
+it("adds up page views made at the same moment, and compares only full periods", async () => {
+  await Promise.all([countView("/en/history", true), ...Array.from({ length: 9 }, () => countView("/en/history", false)), countView("/ha/history", true)]);
+  expect(await countView("/en/yaksa/member", true)).toBe(false);
+  expect(await countView("/en/news/0193c0de-0000-7000-8000-000000000001", true)).toBe(false);
+  const s = await visitorStats(7);
+  expect(s).toMatchObject({ views: 11, visits: 2, hausa: 1, earlier: null });
+  expect(s.pages).toEqual([{ path: "history", title: "History and heritage", en: 10, ha: 1, total: 11 }]);
+  await db.pageView.create({ data: { day: new Date(Date.now() - 8 * 864e5), path: "", lang: "en", views: 3, visits: 1 } });
+  expect((await visitorStats(7)).earlier).toBeNull();
+  await db.pageView.create({ data: { day: new Date(Date.now() - 40 * 864e5), path: "", lang: "en", views: 1, visits: 1 } });
+  expect(await visitorStats(7)).toMatchObject({ views: 11, earlier: { views: 3, visits: 1 } });
 });
 
 it("never lets the activity log be changed", async () => {
