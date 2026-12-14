@@ -4,14 +4,13 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
+import { exe } from "./pg.mjs";
 
 const PORT = "5544";
 const root = path.resolve(import.meta.dirname, "..");
 const data = path.join(root, ".localdb", "data");
 const log = path.join(root, ".localdb", "server.log");
 const envFile = path.join(root, ".env");
-const bin = process.env.PG_BIN ?? (process.platform === "win32" ? "C:/Program Files/PostgreSQL/18/bin" : "");
-const exe = (name) => (bin ? path.join(bin, name) : name);
 
 function start() {
   if (!existsSync(data)) {
@@ -30,6 +29,7 @@ function start() {
         `DATABASE_URL_TEST=${url("yakasai_test")}`,
         "SITE_URL=http://localhost:3000",
         `APP_SECRET=${randomBytes(32).toString("hex")}`,
+        `BACKUP_KEY=${randomBytes(32).toString("hex")}`,
         "CONTENT_PREVIEW=1",
         "",
       ].join("\n"),

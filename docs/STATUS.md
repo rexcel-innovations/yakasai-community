@@ -6,7 +6,8 @@ _14 December 2026. Public launch planned for the first week of January 2027._
 
 | Task | State |
 | --- | --- |
-| Domain, hosting, SSL, backups | Not started. Needs an account and a decision on yakasai.org or yakasai.org.ng |
+| Domain, hosting, SSL | Not started. Needs an account and a decision on yakasai.org or yakasai.org.ng |
+| Backups | Encrypted backup and restore built and tested. Daily schedule and off-site copy wait for hosting |
 | Layout and language switch | Built on the Nigeria Design System, with the Zumunta and YAKSA logos |
 | Landing page and 14 detail pages | Built, text in draft. The map and gallery are built and wait for coordinates and photos. The outline of Yakasai is loaded from OpenStreetMap as a draft to check |
 | YAKSA public pages | Built, text in draft. History, projects and achievements are empty |

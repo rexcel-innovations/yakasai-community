@@ -71,4 +71,18 @@ Next.js 16, Prisma 7 and PostgreSQL. No separate CMS: editors use `/admin`.
 2. Leave `CONTENT_PREVIEW` empty. On a separate review copy, set it to `1` so the board can see drafts.
 3. Set `CLIENT_IP_HEADER` to the header your proxy controls. Without it, all visitors share one rate limit.
 4. Point `yakasai.org` and `yaksa.yakasai.org` at the same app. The second opens the portal.
-5. Back up the database daily, off-site, along with `APP_SECRET`.
+5. Run `npm run db:backup` daily and copy the files off the server. See below.
+
+## Backup and restore
+
+```
+npm run db:backup
+npm run db:restore -- backups/<file>
+```
+
+A backup holds everything in the database, photos included, except sign-in sessions. It is encrypted with `BACKUP_KEY` and checked after it is written. The newest 30 are kept. The server needs PostgreSQL's own programs, the same version as the database or newer.
+
+- **Keep `BACKUP_KEY` and `APP_SECRET` somewhere safe away from the server.** They are not in the backup. Without `BACKUP_KEY` no backup opens.
+- **Copy the files off the server.** The script does not do this. Point `BACKUP_DIR` at a folder your host or sync tool copies elsewhere.
+- **A restore never overwrites.** It fills a new database, or an empty one you name, and prints how to switch the site to it.
+- **Practise a restore** before launch, then every few months.
