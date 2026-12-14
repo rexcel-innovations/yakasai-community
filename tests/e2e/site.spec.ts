@@ -1,7 +1,7 @@
 import { createHmac } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { CODES_PORT } from "../../playwright.config";
+import { CODES_PORT, TERMII_PORT } from "../../playwright.config";
 import { PASSWORD } from "./global-setup";
 
 test.describe.configure({ mode: "serial" });
@@ -42,6 +42,7 @@ const noSerious = async (page: Page) => {
 
 let reference = "";
 let memberNo = "";
+const texts = async (): Promise<{ to: string; sms: string }[]> => (await fetch(`http://127.0.0.1:${TERMII_PORT}`)).json();
 let code = "";
 
 test("nothing unapproved is public, and registration stays shut without a privacy policy", async ({ page }) => {
@@ -128,6 +129,7 @@ test("a guardian registers a pupil", async ({ page }) => {
   await page.getByLabel("Student's date of birth").fill("2012-05-01");
   await page.getByRole("button", { name: "Check" }).click();
   await expect(page.getByText("has not verified it yet")).toBeVisible();
+  await expect.poll(texts).toEqual([expect.objectContaining({ to: "2348031234567", sms: expect.stringContaining(reference) })]);
 });
 
 test("the Secretary verifies the pupil, records dues and exports the list", async ({ page }) => {
@@ -142,6 +144,9 @@ test("the Secretary verifies the pupil, records dues and exports the list", asyn
   code = await page.locator(".reveal .code").innerText();
   memberNo = /YAKSA-\d\d-\d{5}/.exec(await page.locator("main").innerText())![0];
 
+  await expect.poll(async () => (await texts()).at(-1)!.sms).toContain(memberNo);
+  expect(JSON.stringify(await texts())).not.toContain(code);
+
   await page.reload();
   await page.getByLabel("Amount (naira)").fill("500");
   await page.getByLabel("Receipt number").fill("R-001");
@@ -152,6 +157,35 @@ test("the Secretary verifies the pupil, records dues and exports the list", asyn
   const download = page.waitForEvent("download");
   await page.getByRole("link", { name: /Export/ }).click();
   expect((await download).suggestedFilename()).toMatch(/^yaksa-members-.*\.csv$/);
+});
+
+test("the Secretary messages a group, and the guardian gets it once", async ({ page }) => {
+  await page.goto("/admin/login");
+  await page.getByLabel("Username").fill("secretary");
+  await page.getByLabel("Password").fill("a much better phrase 9");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await page.goto("/admin/members?className=SS3");
+  await page.getByRole("link", { name: "Message this group" }).click();
+  await expect(page.getByText("SS3: 1 member. 1 by phone, 0 by email.")).toBeVisible();
+  await page.getByLabel("Message", { exact: true }).fill("YAKSA: ajin JAMB ranar Asabar 🎉");
+  await page.getByRole("button", { name: "Send to 1 phone" }).click();
+  await expect(page.getByText("An SMS cannot carry: 🎉")).toHaveCount(1);
+  await page.getByLabel("Message", { exact: true }).fill("YAKSA: ajin JAMB ranar Asabar, ƙarfe 4.");
+  await expect(page.getByText("It will arrive as: YAKSA: ajin JAMB ranar Asabar, karfe 4.")).toBeVisible();
+  await noSerious(page);
+  await page.getByLabel("Your phone number").fill("0803 000 1111");
+  await page.getByRole("button", { name: "Send a test" }).click();
+  await expect(page.getByText("Test sent.")).toBeVisible();
+  const before = (await texts()).length;
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Send to 1 phone" }).click();
+  await expect(page.getByRole("heading", { name: "SMS message" })).toBeVisible();
+  await expect.poll(async () => { await page.reload(); return page.locator(".facts").innerText(); }).toMatch(/^1\s+sent/);
+  await noSerious(page);
+  const after = await texts();
+  expect(after).toHaveLength(before + 1);
+  expect(after.at(-1)).toMatchObject({ to: "2348031234567", sms: "YAKSA: ajin JAMB ranar Asabar, karfe 4." });
 });
 
 test("the member opens the account, updates the class, and the card checks out without a name", async ({ page }) => {

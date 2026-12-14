@@ -27,6 +27,8 @@ const GRANTS = {
   /** Officers may be standing themselves, so the trustees publish elections and their results. */
   "elections.publish": ["BOT"],
   "messages.view": ["SECRETARY", "PRO", "ZUMUNTA", "EDITORIAL_BOARD"],
+  /** Only those who may open the member list, because a message reaches members and guardians. */
+  "messages.send": ["PRESIDENT", "SECRETARY"],
   "team.manage": [],
   "audit.view": ["BOT"],
 } satisfies Record<string, AdminRole[]>;

@@ -1,6 +1,7 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import type { Prisma } from "@/generated/prisma/client";
+import type { Lang } from "@/lib/i18n";
 import { currentSession, lagosToday, type parseRegistration, type Study } from "@/lib/registration";
 import { audit } from "./audit";
 import { hashPassword, hashToken, randomCode } from "./crypto";
@@ -19,7 +20,7 @@ function studyColumns(study: Study) {
   return { level, school, className, details: details as Prisma.InputJsonObject };
 }
 
-export async function createRegistration({ person: p, study, guardian }: Parsed, photo: Uint8Array<ArrayBuffer> | null) {
+export async function createRegistration({ person: p, study, guardian }: Parsed, photo: Uint8Array<ArrayBuffer> | null, lang: Lang = "en") {
   const now = new Date();
   const reference = formatReference(randomCode(8));
   await db.person.create({
@@ -47,6 +48,7 @@ export async function createRegistration({ person: p, study, guardian }: Parsed,
       membership: {
         create: {
           reference,
+          lang,
           session: currentSession(lagosToday(now)),
           skills: p.skills,
           supportNeeded: p.supportNeeded,

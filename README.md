@@ -67,6 +67,8 @@ Next.js 16, Prisma 7 and PostgreSQL. No separate CMS: editors use `/admin`.
 
 **Visitors.** `/admin/visitors` shows every admin how often each public page is opened. Only daily totals are kept: no cookies, addresses or devices. Members' own pages are not counted. The privacy policy describes this, so change both together.
 
+**Messages.** The President and the Secretary send SMS, WhatsApp or email to a group of verified members in `/admin/outbox`. Messages about school pupils and anyone under 18 go to the guardian. Notices also go out by themselves when a registration arrives and when it is verified, but never with the activation code. Members can stop group messages from their own page, or ask an officer. If Termii or the mail server has a problem, the rest wait until an officer presses "Continue sending"; anything still waiting after a day is dropped. A message that may have arrived is never sent twice. The privacy policy describes this, so change both together.
+
 **Mentors.** People offer at `/yaksa/mentor`, an officer checks and approves them, and members ask from their own page. Officers make each match from a ranked list. For a student under 18 the mentor's number goes to the guardian.
 
 ## Going live
@@ -75,7 +77,18 @@ Next.js 16, Prisma 7 and PostgreSQL. No separate CMS: editors use `/admin`.
 2. Leave `CONTENT_PREVIEW` empty. On a separate review copy, set it to `1` so the board can see drafts.
 3. Set `CLIENT_IP_HEADER` to the header your proxy controls. Without it, all visitors share one rate limit.
 4. Point `yakasai.org` and `yaksa.yakasai.org` at the same app. The second opens the portal.
-5. Run `npm run db:backup` daily and copy the files off the server. See below.
+5. Set up messages, below. The site works without them.
+6. Run `npm run db:backup` daily and copy the files off the server. See below.
+
+## Messages
+
+Each kind stays off until its settings in `.env` are filled in and the site is restarted.
+
+- **SMS:** open a Termii account, ask Termii to approve a sender name such as `YAKSA`, then set `TERMII_URL`, `TERMII_API_KEY` and `TERMII_SENDER`. Ask Termii to switch on the `dnd` route, then set `TERMII_ROUTE=dnd`. Without it, numbers that block promotions get nothing, and MTN holds messages from 8pm to 8am.
+- **WhatsApp:** also needs a WhatsApp device in Termii and an approved template with one blank, `{{1}}`. Set `TERMII_WHATSAPP_DEVICE` and `TERMII_WHATSAPP_TEMPLATE`.
+- **Email:** set `SMTP_URL` and `MAIL_FROM` from any mail provider.
+
+Then send yourself a test from `/admin/outbox`.
 
 ## Backup and restore
 
