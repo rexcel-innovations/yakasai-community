@@ -389,7 +389,7 @@ Idan kun buɗe taswira, na'urarku tana sauke hotunan taswirar daga OpenStreetMap
 - A lawyer or the Nigeria Data Protection Commission must check it.
 - Confirm that the people in the Y-GIGA forms, and the guardians of the children in them, agreed to YAKSA keeping the answers.
 - Name the data protection lead and how to reach them.
-- Set how long records are kept after a member finishes their studies.`,
+- Set how long records are kept, in the admin under "Old records". Then copy the sentences shown there into this policy, in both languages.`,
   },
   {
     slug: "yaksa/about",

@@ -69,6 +69,8 @@ Next.js 16, Prisma 7 and PostgreSQL. No separate CMS: editors use `/admin`.
 
 **Messages.** The President and the Secretary send SMS, WhatsApp or email to a group of verified members in `/admin/outbox`. Messages about school pupils and anyone under 18 go to the guardian. Notices also go out by themselves when a registration arrives and when it is verified, but never with the activation code. Members can stop group messages from their own page, or ask an officer. If Termii or the mail server has a problem, the rest wait until an officer presses "Continue sending"; anything still waiting after a day is dropped. A message that may have arrived is never sent twice. The privacy policy describes this, so change both together.
 
+**Old records.** In `/admin/records` the Board of Trustees chooses how long to keep members who have finished, registrations that were never verified, and handled messages. Until they choose, everything is kept. A new or changed period deletes nothing for 30 days, and the page lists the members who go next. Dues stay in the accounts without the name. The running server checks at start and every six hours, so it needs a host that keeps the app running. Restoring a backup brings deleted records back until the next check.
+
 **Mentors.** People offer at `/yaksa/mentor`, an officer checks and approves them, and members ask from their own page. Officers make each match from a ranked list. For a student under 18 the mentor's number goes to the guardian.
 
 ## Going live

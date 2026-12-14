@@ -20,6 +20,7 @@ export default async function DeskLayout({ children }: { children: React.ReactNo
         {can(me.role, "content.edit") && Object.entries(CONTENT_TYPES).map(([k, c]) => <NavLink key={k} href={`/admin/content/${k}`}>{c.label}</NavLink>)}
         {can(me.role, "messages.view") && <NavLink href="/admin/messages">Messages</NavLink>}
         {can(me.role, "messages.send") && <NavLink href="/admin/outbox">Send messages</NavLink>}
+        {can(me.role, "retention.manage") && <NavLink href="/admin/records">Old records</NavLink>}
         {can(me.role, "team.manage") && <NavLink href="/admin/team">Team</NavLink>}
         {can(me.role, "audit.view") && <NavLink href="/admin/audit">Activity log</NavLink>}
         <form action={adminLogout}><button>Sign out</button></form>

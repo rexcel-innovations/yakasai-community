@@ -46,6 +46,7 @@ model AdminUser {
   matches       MentorRequest[]
   checkIns      EventRegistration[]
   broadcasts    Broadcast[]
+  rules         RetentionRule[]
 }
 
 model AdminSession {
@@ -188,16 +189,17 @@ model MemberSession {
 }
 
 model DuesPayment {
-  id           String     @id @default(uuid(7)) @db.Uuid
-  membershipId String     @db.Uuid
-  membership   Membership @relation(fields: [membershipId], references: [id], onDelete: Restrict)
-  session      String     @db.VarChar(9)
+  id           String      @id @default(uuid(7)) @db.Uuid
+  /// Emptied when an old member record is deleted. The payment stays in the accounts.
+  membershipId String?     @db.Uuid
+  membership   Membership? @relation(fields: [membershipId], references: [id], onDelete: SetNull)
+  session      String      @db.VarChar(9)
   amountNaira  Int
-  receiptNo    String     @unique @db.VarChar(40)
-  paidOn       DateTime   @db.Date
-  recordedById String     @db.Uuid
-  recordedBy   AdminUser  @relation(fields: [recordedById], references: [id], onDelete: Restrict)
-  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+  receiptNo    String      @unique @db.VarChar(40)
+  paidOn       DateTime    @db.Date
+  recordedById String      @db.Uuid
+  recordedBy   AdminUser   @relation(fields: [recordedById], references: [id], onDelete: Restrict)
+  createdAt    DateTime    @default(now()) @db.Timestamptz(3)
 }
 
 // ---------- Published content ----------
@@ -652,6 +654,25 @@ model Delivery {
   @@unique([broadcastId, address])
   @@index([status, queuedAt])
   @@index([membershipId])
+}
+
+// ---------- Deleting old records ----------
+
+enum RetentionKind {
+  MEMBER
+  UNVERIFIED
+  MESSAGE
+}
+
+/// How long one kind of record is kept. Without a row, records are kept for good.
+model RetentionRule {
+  kind      RetentionKind @id
+  months    Int
+  /// Nothing is deleted before this, so a mistake can be corrected.
+  startsAt  DateTime      @db.Timestamptz(3)
+  setById   String        @db.Uuid
+  setBy     AdminUser     @relation(fields: [setById], references: [id], onDelete: Restrict)
+  lastRunAt DateTime?     @db.Timestamptz(3)
 }
 
 /// Daily totals only. Nothing about the visitor is kept.
