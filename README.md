@@ -1,0 +1,74 @@
+# Yakasai community website and YAKSA portal
+
+The public record of Yakasai, Kano, in Hausa and English, and the membership portal of the Yakasai Students Association.
+
+- Plan: [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md)
+- Progress: [docs/STATUS.md](docs/STATUS.md)
+- What the community must supply: [docs/CONTENT_NEEDED.md](docs/CONTENT_NEEDED.md)
+
+## Run it locally
+
+Needs Node 22+ and PostgreSQL 18 program files. If they are not in `C:/Program Files/PostgreSQL/18/bin`, set `PG_BIN`.
+
+```
+npm install
+npm run db:start       # private database on port 5544; writes .env the first time
+npm run db:migrate
+npm run db:seed        # loads the content inventory as drafts
+npm run admin:create -- yourname "Your Full Name"
+npm run dev            # http://localhost:3000, admin at /admin
+```
+
+Run `npm run db:start` again after a restart. `npm run db:stop` stops the database.
+
+## Tests
+
+```
+npm run lint && npm run typecheck
+npm test                            # rules and database
+npm run build && npm run test:e2e   # browser journeys
+```
+
+Tests rebuild the `yakasai_test` database each time. They never touch `yakasai_dev`.
+
+## How it works
+
+Next.js 16, Prisma 7 and PostgreSQL. No separate CMS: editors use `/admin`.
+
+| Where | What |
+| --- | --- |
+| `src/app/[lang]` | Public site and portal, under `/en` and `/ha` |
+| `src/app/admin` | Dashboard |
+| `src/server` | Database, sign-in, members, content queries, server actions |
+| `src/lib` | Rules shared by browser and server |
+| `prisma` | Schema, migrations, seed content |
+
+**Publishing.** Everything starts as a draft. The editorial board publishes pages, people, places, leaders, projects, photos and map areas. The "History and heritage" page is different: only the Zumunta leadership and the YAKSA Board of Trustees approve it. Officers publish news. The database itself refuses to publish a person or a photo without recorded consent.
+
+**Roles.** Defined in `src/lib/permissions.ts`. The Super Admin (Rexcel) can do everything. Opening a member's record is logged for every role.
+
+**Registration.** It opens only once the privacy policy is published. School pupils and anyone under 18 need a guardian's consent.
+
+**Two-factor.** Built, and off for now. Set `ADMIN_2FA=1` and restart to switch it on. Each admin then sets it up at the next sign-in.
+
+**Design.** Colours, type and spacing follow the Nigeria Design System (design.gov.ng). The values are in `src/app/tokens.css`. The coat of arms and the government banner are for federal sites, so they are not used here. Logo sources are in `design/`; run `node scripts/render-logos.mjs` after changing them.
+
+**Y-GIGA.** In `/admin/giga`, upload a CSV from Google Sheets, check the columns, then import. People already in the register are skipped. An import can be deleted with everything it added. Nobody becomes a YAKSA member through an import.
+
+**Map.** Set a place's coordinates, or draw an area, by clicking the map in the editor. Map pictures come from OpenStreetMap and load only when a visitor opens the map.
+
+**Gallery.** Upload in `/admin/gallery`. Photos are resized and lose their location data. One photo can replace the drawing on the home page. Videos stay on YouTube.
+
+**Photos on pages.** Pages, news, people, leaders, places and projects each have a Photo field that picks from the gallery. The public sees it only once the photo itself is approved, and taking the photo off the public site removes it everywhere. For portraits, tick "Keep out of the public gallery".
+
+**Events.** Tick "let YAKSA members register" on an event. Officers mark attendance by member ID in `/admin/events`.
+
+**Mentors.** People offer at `/yaksa/mentor`, an officer checks and approves them, and members ask from their own page. Officers make each match from a ranked list. For a student under 18 the mentor's number goes to the guardian.
+
+## Going live
+
+1. Set the variables in `.env.example`. `SITE_URL` must be the `https://` address before `npm run build`.
+2. Leave `CONTENT_PREVIEW` empty. On a separate review copy, set it to `1` so the board can see drafts.
+3. Set `CLIENT_IP_HEADER` to the header your proxy controls. Without it, all visitors share one rate limit.
+4. Point `yakasai.org` and `yaksa.yakasai.org` at the same app. The second opens the portal.
+5. Back up the database daily, off-site, along with `APP_SECRET`.

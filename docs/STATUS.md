@@ -1,0 +1,35 @@
+# Status
+
+_14 December 2026. Public launch planned for the first week of January 2027._
+
+## Release 1 checklist
+
+| Task | State |
+| --- | --- |
+| Domain, hosting, SSL, backups | Not started. Needs an account and a decision on yakasai.org or yakasai.org.ng |
+| Layout and language switch | Built on the Nigeria Design System, with the Zumunta and YAKSA logos |
+| Landing page and 14 detail pages | Built, text in draft. The map and gallery are built and wait for coordinates and photos. The outline of Yakasai is loaded from OpenStreetMap as a draft to check |
+| YAKSA public pages | Built, text in draft. History, projects and achievements are empty |
+| Registration, guardian consent, verification, member IDs | Built and tested |
+| Admin dashboard with roles | Built and tested |
+| Import Y-GIGA responses | Built and tested with sample data. Needs the exported sheets |
+| Privacy policy in both languages | Drafted. Needs legal review |
+| Consent for every profile | Not started. 19 people are loaded as hidden drafts |
+| Photos on pages, news, people, leaders, places and projects | Built and tested. Needs photos, with consent |
+| Event registration, attendance and mentorship matching | Built and tested |
+| Editorial board sign-off. Zumunta leadership and BoT sign-off for the history page | Not started |
+| Soft launch, then public launch | Not started |
+
+## In the plan, not built yet
+
+- SMS, email and WhatsApp. Applicants get their reference on screen, and officers hand over activation codes.
+- Election notices as their own feature.
+- Two-factor sign-in is built but switched off, as requested on 14 December 2026. It has no recovery codes: the Super Admin resets a lost phone from the Team page.
+- Automatic deletion of old records. The retention period has not been decided.
+- Visitor statistics.
+- Everything the plan puts in the Grow phase: online payments, the Zumunta portal, directories, donations.
+
+## Check before launch
+
+- A fluent Hausa editor must read every Hausa text, on pages and on buttons. It has not been reviewed.
+- Every statement marked "to confirm" in the plan, and each public office on the day of publication.

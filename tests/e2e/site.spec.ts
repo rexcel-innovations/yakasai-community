@@ -1,0 +1,389 @@
+import { createHmac } from "node:crypto";
+import AxeBuilder from "@axe-core/playwright";
+import { expect, test, type Page } from "@playwright/test";
+import { CODES_PORT } from "../../playwright.config";
+import { PASSWORD } from "./global-setup";
+
+test.describe.configure({ mode: "serial" });
+
+function totp(secret: string) {
+  const bits = [...secret].map((c) => "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".indexOf(c).toString(2).padStart(5, "0")).join("");
+  const key = Buffer.from(bits.match(/.{8}/g)!.map((b) => parseInt(b, 2)));
+  const msg = Buffer.alloc(8);
+  msg.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30_000)));
+  const h = createHmac("sha1", key).update(msg).digest();
+  return String((h.readUInt32BE(h[19] & 15) & 0x7fffffff) % 1e6).padStart(6, "0");
+}
+
+/** First sign-in: temporary password, then a new password. */
+async function signIn(page: Page, username: string, base = "") {
+  await page.goto(`${base}/admin/login`);
+  await page.getByLabel("Username").fill(username);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  if (base) {
+    const secret = await page.getByTestId("totp-secret").innerText();
+    await page.goto(`${base}/admin/content/posts`);
+    await expect(page).toHaveURL(/admin\/setup/); // a password alone opens nothing
+    await page.getByLabel("6-digit code").fill(totp(secret));
+    await page.getByRole("button", { name: "Continue" }).click();
+  }
+  await page.getByLabel("Temporary password").fill(PASSWORD);
+  await page.getByLabel("New password", { exact: true }).fill("a much better phrase 9");
+  await page.getByLabel("New password again").fill("a much better phrase 9");
+  await page.getByRole("button", { name: "Save password" }).click();
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+}
+
+const noSerious = async (page: Page) => {
+  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual([]);
+};
+
+let reference = "";
+let memberNo = "";
+let code = "";
+
+test("nothing unapproved is public, and registration stays shut without a privacy policy", async ({ page }) => {
+  await page.goto("/en/history");
+  await expect(page.getByText("This page is being prepared.")).toBeVisible();
+  await expect(page.locator("main")).not.toContainText("Bagauda");
+  expect((await page.goto("/en/no-such-page"))!.status()).toBe(404);
+  await page.goto("/en/education");
+  await expect(page.getByText("H&M Girls Science College")).toHaveCount(0);
+  await page.goto("/en/yaksa/register");
+  await expect(page.getByText("Registration has not opened yet.")).toBeVisible();
+});
+
+test("the editorial board approves pages, and cannot publish a person without consent", async ({ page }) => {
+  await signIn(page, "board");
+  for (const title of ["Privacy policy", "Education", "Geography and map", "Gallery"]) {
+    await page.goto("/admin/content/pages");
+    await page.locator("table").getByRole("link", { name: title, exact: true }).click();
+    await page.getByRole("button", { name: "Approve and publish" }).click();
+    await expect(page.getByText("Published.")).toBeVisible();
+  }
+  await page.goto("/admin/content/profiles");
+  await page.getByRole("link", { name: "Alhaji Haruna Babayye" }).click();
+  await page.getByRole("button", { name: "Approve and publish" }).click();
+  await expect(page.getByText("Record consent before publishing.")).toBeVisible();
+  await page.goto("/admin/members");
+  await expect(page.getByText("Your role does not open that page.")).toBeVisible();
+  await page.goto("/admin/content/pages");
+  await page.getByRole("link", { name: "History and heritage", exact: true }).click();
+  await expect(page.getByText("This page belongs to the Zumunta leadership")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Approve and publish" })).toHaveCount(0);
+});
+
+test("the Zumunta leadership approves the founding accounts", async ({ page }) => {
+  await signIn(page, "zumunta");
+  await page.goto("/admin/content/pages");
+  await page.getByRole("link", { name: "History and heritage", exact: true }).click();
+  await page.getByRole("button", { name: "Approve and publish" }).click();
+  await expect(page.getByText("Published.")).toBeVisible();
+
+  await page.goto("/en/history");
+  await expect(page.locator("main")).toContainText("Bagauda");
+  await expect(page.getByText("Still needed")).toHaveCount(0); // board notes stay private
+  await page.getByRole("link", { name: "Hausa" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Tarihi da al'adu");
+  await expect(page.locator("html")).toHaveAttribute("lang", "ha");
+});
+
+test("a guardian registers a pupil", async ({ page }) => {
+  await page.goto("/en/yaksa/register");
+  await page.getByLabel("Full name").fill("Amina Gwaji");
+  await page.getByLabel("Date of birth").fill("2012-05-01");
+  await page.getByLabel("Female").check();
+  await page.getByLabel("Level of study").selectOption("SENIOR_SECONDARY");
+  await page.getByRole("button", { name: "Send registration" }).click();
+  await expect(page.getByText("Some answers need attention").first()).toBeVisible();
+  await expect(page.getByLabel("Full name", { exact: true })).toHaveValue("Amina Gwaji"); // answers are kept
+
+  await page.getByLabel("School", { exact: true }).fill("Shekara Girls Secondary School");
+  await page.getByLabel("Class").selectOption("SS3");
+  await page.getByLabel("Stream").selectOption("Science");
+  await page.getByLabel("JAMB").check();
+  await page.getByLabel("Guardian's full name").fill("Hauwa Gwaji");
+  await page.getByLabel("Relationship to the student").selectOption("Mother");
+  await page.getByLabel("Guardian's phone").fill("123");
+  await page.getByRole("radio", { name: "Yakasai A" }).check();
+  await page.getByLabel("Area").selectOption("Gyanawa");
+  await page.getByLabel("Street").fill("Layin Gwaji");
+  await page.getByLabel(/was born in Yakasai/).check();
+  await page.getByLabel(/I agree that YAKSA/).check();
+  await page.getByLabel(/parent or guardian, and I agree/).check();
+  await page.getByLabel(/Photo of the student/).setInputFiles({ name: "p.png", mimeType: "image/png", buffer: await page.screenshot() });
+  await page.getByRole("button", { name: "Send registration" }).click();
+  await expect(page.getByText("Enter a valid phone number")).toBeVisible();
+  await noSerious(page);
+  await page.getByLabel("Guardian's phone").fill("0803 123 4567");
+  await page.getByRole("button", { name: "Send registration" }).click();
+
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  reference = await dialog.locator(".code").innerText();
+  await dialog.getByRole("button").click();
+  await page.getByLabel("Reference number").fill(reference.toLowerCase());
+  await page.getByLabel("Student's date of birth").fill("2012-05-01");
+  await page.getByRole("button", { name: "Check" }).click();
+  await expect(page.getByText("has not verified it yet")).toBeVisible();
+});
+
+test("the Secretary verifies the pupil, records dues and exports the list", async ({ page }) => {
+  await signIn(page, "secretary");
+  await page.getByRole("link", { name: /waiting for verification/ }).click();
+  await page.getByRole("link", { name: "Amina Gwaji" }).click();
+  await expect(page.getByAltText("Photo of Amina Gwaji")).toHaveJSProperty("complete", true);
+  await noSerious(page);
+  await page.getByLabel(/was born in Yakasai/).check();
+  await page.getByLabel(/lives in Yakasai/).check();
+  await page.getByRole("button", { name: "Mark as verified" }).click();
+  code = await page.locator(".reveal .code").innerText();
+  memberNo = /YAKSA-\d\d-\d{5}/.exec(await page.locator("main").innerText())![0];
+
+  await page.reload();
+  await page.getByLabel("Amount (naira)").fill("500");
+  await page.getByLabel("Receipt number").fill("R-001");
+  await page.getByRole("button", { name: "Record payment" }).click();
+  await expect(page.getByText("Payment recorded.")).toBeVisible();
+
+  await page.goto("/admin/members?className=SS3");
+  const download = page.waitForEvent("download");
+  await page.getByRole("link", { name: /Export/ }).click();
+  expect((await download).suggestedFilename()).toMatch(/^yaksa-members-.*\.csv$/);
+});
+
+test("the member opens the account, updates the class, and the card checks out without a name", async ({ page }) => {
+  await page.goto("/en/yaksa/activate");
+  await page.getByLabel("Member ID").fill(memberNo);
+  await page.getByLabel("Activation code").fill(code);
+  await page.getByLabel("New password", { exact: true }).fill("amina and hauwa");
+  await page.getByLabel("New password again").fill("amina and hauwa");
+  await page.getByRole("button", { name: "Open account" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Amina Gwaji");
+  await expect(page.getByText("₦500")).toBeVisible();
+  await noSerious(page);
+
+  await page.getByLabel("Class").selectOption("SS2");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByText("Saved for this session.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel("Class")).toHaveValue("SS2");
+  await expect(page.getByLabel("JAMB")).toBeChecked();
+
+  const { Client } = await import("pg");
+  const c = new Client({ connectionString: process.env.DATABASE_URL_TEST });
+  await c.connect();
+  const token = (await c.query('SELECT "cardToken" FROM "Membership" WHERE "memberNo" = $1', [memberNo])).rows[0].cardToken;
+  await c.end();
+  await page.context().clearCookies();
+  await page.goto(`/en/yaksa/card/${token}`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Valid YAKSA card");
+  await expect(page.locator("main")).not.toContainText("Amina");
+});
+
+test("outsiders cannot open admin pages, photos or exports", async ({ page, request }) => {
+  for (const p of ["/admin", "/admin/members", "/admin/team", "/admin/members/export", "/admin/photo/00000000-0000-7000-8000-000000000000"]) {
+    const r = await request.get(p, { maxRedirects: 0 });
+    expect([307, 303], p).toContain(r.status());
+  }
+  await page.goto("/en/yaksa/member");
+  await expect(page).toHaveURL(/yaksa\/login/);
+});
+
+test("two-factor sign-in still works when it is switched on", async ({ page }) => {
+  await signIn(page, "coded", `http://localhost:${CODES_PORT}`);
+});
+
+test("the Super Admin runs the gallery, map, event, mentor and Y-GIGA features", async ({ page, browser }) => {
+  test.setTimeout(150_000);
+  await page.route("https://tile.openstreetmap.org/**", (r) => r.abort());
+  await signIn(page, "rexcel");
+  await page.goto("/admin/members");
+  await expect(page.getByRole("link", { name: "Amina Gwaji" })).toBeVisible();
+  await page.goto("/admin/audit");
+  await expect(page.getByText(/Verified and issued YAKSA-/)).toBeVisible();
+
+  // Gallery: no consent, no publishing.
+  await page.goto("/admin/gallery");
+  await page.getByLabel("Photos").setInputFiles({ name: "Old market.png", mimeType: "image/png", buffer: await page.screenshot() });
+  await page.getByRole("button", { name: "Upload" }).click();
+  await page.getByRole("link", { name: "Old market" }).click();
+  await page.getByLabel("When it was taken").fill("About 1960");
+  await page.getByRole("button", { name: "Approve and publish" }).click();
+  await expect(page.locator(".err")).toBeVisible();
+  await page.getByLabel(/Everyone recognisable agreed/).check();
+  await page.getByLabel("Use as the home page banner").check();
+  await page.getByRole("button", { name: "Approve and publish" }).click();
+  await expect(page.getByText("Published.")).toBeVisible();
+
+  // A portrait on a profile: hidden until the photo itself is approved, and never in the gallery if unlisted.
+  await page.goto("/admin/gallery");
+  await page.getByLabel("Photos").setInputFiles({ name: "Portrait.png", mimeType: "image/png", buffer: await page.screenshot() });
+  await page.getByRole("button", { name: "Upload" }).click();
+  await expect(page.getByRole("link", { name: "Portrait" })).toBeVisible();
+  await page.goto("/admin/content/profiles/new");
+  await page.getByLabel("Group").selectOption("TITLE_HOLDER");
+  await page.getByLabel("Name", { exact: true }).fill("Example Holder");
+  for (const l of ["Title or office (English)", "Title or office (Hausa)"]) await page.getByLabel(l).fill("Example title");
+  await page.getByLabel(/^Photo/).selectOption({ label: "Portrait (not approved yet)" });
+  await expect(page.getByAltText("The chosen photo")).toBeVisible();
+  await page.getByLabel(/Date consent was given/).fill("2026-12-01");
+  await noSerious(page);
+  await page.getByRole("button", { name: "Approve and publish" }).click();
+  await expect(page.getByText("Saved.")).toBeVisible();
+  await page.goto("/admin/content/pages");
+  await page.getByRole("link", { name: /title holders/i }).click();
+  await page.getByLabel(/^Photo/).selectOption({ label: "Old market" });
+  for (const l of ["Text (English)", "Text (Hausa)"]) await page.getByLabel(l).fill("Example text");
+  await page.getByRole("button", { name: "Approve and publish" }).click();
+  await expect(page.getByText("Published.")).toBeVisible();
+  await page.goto("/en/titles");
+  await expect(page.getByRole("heading", { name: "Example Holder" })).toBeVisible();
+  await expect(page.locator("figure.lead img")).toBeVisible();
+  await expect(page.getByText("Old market · About 1960")).toBeVisible();
+  await expect(page.locator(".thumb")).toHaveCount(0);
+  await page.goto("/admin/content/photos");
+  await page.getByRole("link", { name: "Portrait" }).click();
+  await page.getByLabel(/Everyone recognisable agreed/).check();
+  await page.getByLabel(/Keep out of the public gallery/).check();
+  await page.getByRole("button", { name: "Approve and publish" }).click();
+  await expect(page.getByText("Published.")).toBeVisible();
+  await page.goto("/en/titles");
+  await page.locator(".thumb.face").scrollIntoViewIfNeeded();
+  await expect.poll(() => page.locator(".thumb.face").evaluate((i: HTMLImageElement) => i.naturalWidth)).toBeGreaterThan(0);
+  await noSerious(page);
+  await page.goto("/en/gallery");
+  await expect(page.getByRole("button", { name: "Old market" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Portrait" })).toHaveCount(0);
+
+  // Map: draw on a place, and publish the boundary.
+  await page.goto("/admin/content/areas");
+  await page.getByRole("link", { name: "Yakasai", exact: true }).click();
+  await expect(page.getByText("points so far")).toBeVisible();
+  await page.getByRole("button", { name: "Approve and publish" }).click();
+  await expect(page.getByText("Published.")).toBeVisible();
+  await page.goto("/admin/content/institutions");
+  await page.getByRole("link", { name: "Kasuwar Rimi" }).click();
+  await expect(page.locator(".leaflet-container")).toBeVisible();
+  await page.locator(".leaflet-container").click({ position: { x: 200, y: 150 } });
+  await expect(page.getByLabel("Latitude")).toHaveValue(/^1[12]\.\d+$/);
+  await noSerious(page);
+  await page.getByRole("button", { name: "Approve and publish" }).click();
+  await expect(page.getByText("Published.")).toBeVisible();
+
+  await page.goto("/en/geography");
+  await expect(page.locator(".leaflet-container")).toHaveCount(0); // nothing loads until asked
+  await page.getByRole("button", { name: "Open the map" }).click();
+  await page.getByAltText("Kasuwar Rimi").or(page.getByTitle("Kasuwar Rimi")).first().click();
+  await expect(page.locator(".leaflet-popup a", { hasText: "Kasuwar Rimi" })).toBeVisible();
+  await noSerious(page);
+  await page.goto("/en/gallery");
+  await page.getByRole("button", { name: "Old market" }).click();
+  await expect(page.getByRole("dialog").getByRole("img")).toHaveJSProperty("complete", true);
+  await noSerious(page);
+  await page.goto("/en");
+  await expect(page.locator(".hero > img")).toBeVisible();
+
+  // Event with one place.
+  await page.goto("/admin/content/posts/new");
+  await page.getByLabel("Kind").selectOption("EVENT");
+  await page.getByLabel("Posted by").selectOption("YAKSA");
+  for (const l of ["Title (English)", "Title (Hausa)", "Text (English)", "Text (Hausa)"]) await page.getByLabel(l).fill("JAMB class");
+  await page.getByLabel(/Event start/).fill("2030-01-05T16:00");
+  await page.getByLabel(/let YAKSA members register/).check();
+  await page.getByLabel(/number of places/).fill("1");
+  await page.getByRole("button", { name: "Publish", exact: true }).click();
+  await expect(page.getByText(/Published\.|Saved\./)).toBeVisible();
+
+  const context = await browser.newContext();
+  const member = await context.newPage();
+  await member.goto("/en/news");
+  await member.getByRole("link", { name: "JAMB class" }).click();
+  await member.getByRole("link", { name: "Sign in to register" }).click();
+  await member.getByLabel("Member ID").fill(memberNo);
+  await member.getByLabel("Password").fill("amina and hauwa");
+  await member.getByRole("button", { name: "Sign in" }).click();
+  await expect(member.getByRole("heading", { level: 1 })).toHaveText("Amina Gwaji");
+  await member.goto("/en/news");
+  await member.getByRole("link", { name: "JAMB class" }).click();
+  await expect(member.getByText("Places left: 1.")).toBeVisible();
+  await member.getByRole("button", { name: "Register", exact: true }).click();
+  await expect(member.getByRole("button", { name: "Cancel my place" })).toBeVisible();
+  await noSerious(member);
+  await page.goto("/admin/events");
+  await page.getByRole("link", { name: "JAMB class" }).click();
+  await page.getByLabel("Member ID").fill(memberNo);
+  await page.getByRole("button", { name: "Mark present" }).click();
+  await expect(page.getByText("Amina Gwaji is marked present.")).toBeVisible();
+  await expect(page.locator("td .tag.good")).toBeVisible();
+
+  // Mentor: offer, check, request, match. A child never sees the mentor's number.
+  await page.goto("/en/yaksa/mentor");
+  await page.getByLabel("Full name").fill("Dr Zainab Gwaji");
+  await page.getByRole("radio", { name: "Female" }).check();
+  await page.getByRole("textbox", { name: "Phone" }).fill("0803 555 0000");
+  await page.getByLabel("Your field").selectOption("HEALTH");
+  await page.getByLabel("Your work, and where").fill("Doctor");
+  await page.getByLabel(/YAKSA may keep these details/).check();
+  await page.getByRole("button", { name: "Offer to mentor" }).click();
+  await expect(page.getByText("A YAKSA officer will call you")).toBeVisible();
+  await member.goto("/en/yaksa/member");
+  await member.getByLabel("Field", { exact: true }).selectOption("HEALTH");
+  await member.getByLabel("What do you want help with?").fill("Choosing a course");
+  await member.getByRole("button", { name: "Ask for a mentor" }).click();
+  await expect(member.getByText("YAKSA is looking for a mentor for you")).toBeVisible();
+  await page.goto("/admin/mentors");
+  await expect(page.getByText("No approved mentor has room.")).toBeVisible();
+  await page.getByRole("button", { name: "Approve" }).click();
+  await expect(page.getByText("Check who they are first.")).toBeVisible();
+  await page.getByLabel(/I spoke to them/).check();
+  await page.getByRole("button", { name: "Approve" }).click();
+  await page.getByRole("button", { name: "Match" }).click();
+  await expect(page.getByRole("heading", { name: "Matched" })).toBeVisible();
+  await expect(page.getByText(/Arrange everything through the guardian: Hauwa Gwaji/)).toBeVisible();
+  await noSerious(page);
+  await member.reload();
+  await expect(member.getByText("Dr Zainab Gwaji")).toBeVisible();
+  await expect(member.locator("main")).not.toContainText("5550000");
+  await noSerious(member);
+  await context.close();
+
+  // Y-GIGA: the sheet finds the registered pupil.
+  await page.goto("/admin/giga");
+  await page.getByLabel("What does the sheet list?").selectOption("SECONDARY_STUDENT");
+  await page.getByLabel("CSV file").setInputFiles({ name: "students.csv", mimeType: "text/csv", buffer: Buffer.from("Timestamp,Full Name,Date of Birth,Guardian Phone\n1,Amina Gwaji,5/1/2012,8031234567\n2,Musa Gwaji,5/25/2013,8031234567\n") });
+  await page.getByRole("button", { name: "Upload and check" }).click();
+  await expect(page.getByLabel("Column with the name")).toHaveValue("1");
+  await expect(page.getByLabel(/Month first/)).toBeChecked();
+  await noSerious(page);
+  await page.getByRole("button", { name: "Add 2 rows to the register" }).click();
+  await expect(page.getByText("2 added")).toBeVisible();
+  await page.goto("/admin/giga?q=musa");
+  await noSerious(page);
+  await page.getByRole("link", { name: "Musa Gwaji" }).click();
+  await expect(page.locator("dd", { hasText: "5/25/2013" })).toBeVisible();
+  await page.goto("/admin/members");
+  await page.getByRole("link", { name: "Amina Gwaji" }).click();
+  await expect(page.getByRole("heading", { name: "In the Y-GIGA register" })).toBeVisible();
+});
+
+test("the portal address opens YAKSA, and bare addresses follow the visitor's language", async ({ request }) => {
+  const portal = await request.get("/", { headers: { host: "yaksa.yakasai.org" }, maxRedirects: 0 });
+  expect(portal.headers().location).toContain("/en/yaksa");
+  const hausa = await request.get("/history", { headers: { "accept-language": "ha-NG,ha;q=0.9,en;q=0.8" }, maxRedirects: 0 });
+  expect(hausa.headers().location).toContain("/ha/history");
+});
+
+test("public pages are accessible and fit a small phone", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  for (const p of ["/en", "/ha", "/en/history", "/ha/education", "/ha/yaksa", "/ha/yaksa/register", "/en/yaksa/login", "/en/yaksa/mentor", "/ha/geography", "/en/gallery", "/en/news"]) {
+    await page.goto(p);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), p).toBeLessThanOrEqual(360);
+    await noSerious(page);
+  }
+  await page.getByRole("button", { name: "Menu" }).click();
+  await page.getByRole("link", { name: "About YAKSA" }).click();
+  await expect(page.getByRole("navigation", { name: "All pages" })).toHaveCount(0);
+});

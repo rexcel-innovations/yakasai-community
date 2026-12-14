@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-10 -105 682 760">
+  <defs>
+    <path id="t" d="M109.400 203.500A222 222 0 1 1 552.600 203.500"/>
+    <path id="b" d="M69.300 218A261.700 261.700 0 0 0 592.700 218"/>
+    <radialGradient id="g"><stop offset=".15" stop-color="#fbfdf5"/><stop offset="1" stop-color="#c9e5ad"/></radialGradient>
+    <radialGradient id="r"><stop offset=".6" stop-color="#eef7df"/><stop offset="1" stop-color="#d5ebbd"/></radialGradient>
+    <path id="hand" d="M36 340C24 344 24 354 29 368C36 388 45 412 46 440C46 452 44 460 49 470C58 490 82 522 92 545C96 560 104 570 120 580C145 598 170 615 186 645H318C312 622 296 598 272 578C258 566 246 560 238 546C230 530 205 508 180 486C172 478 156 480 151 490C150 502 170 524 181 542C190 556 188 572 178 574C160 566 136 546 118 520C106 500 98 482 88 462C74 434 72 400 66 372C62 352 50 336 36 340Z"/>
+    <g id="link"><rect x="-40" y="-143" width="80" height="286" rx="40" fill="#009640"/><rect x="-28" y="-131" width="56" height="262" rx="28" fill="none" stroke="#fff" stroke-width="6"/></g>
+    <path id="star" d="M0-20L4.700-6.500H19L7.500 2.500L11.800 16.200L0 8L-11.800 16.200L-7.500 2.500L-19-6.500H-4.700Z"/>
+  </defs>
+  <circle cx="331" cy="218" r="307" fill="url(#r)" stroke="#009640" stroke-width="10"/>
+  <circle cx="331" cy="218" r="195" fill="url(#g)" stroke="#009640" stroke-width="6"/>
+  <g transform="translate(329 220)">
+    <path d="M0-165Q12-40 184 0Q12 40 0 176Q-12 40-184 0Q-12-40 0-165Z" fill="#009640"/>
+    <path d="M-62-62L62 62M-62 62L62-62" stroke="#009640" stroke-width="80"/>
+    <use xlink:href="#link" transform="rotate(45)"/><use xlink:href="#link" transform="rotate(-45)"/>
+    <g fill="#e2f1cf"><rect x="-14" y="-118" width="28" height="50" rx="14" transform="rotate(45)"/><rect x="-14" y="-118" width="28" height="50" rx="14" transform="rotate(135)"/><rect x="-14" y="-118" width="28" height="50" rx="14" transform="rotate(225)"/><rect x="-14" y="-118" width="28" height="50" rx="14" transform="rotate(315)"/></g>
+    <path d="M0-40L40 0L0 40L-40 0Z" fill="#fff"/>
+  </g>
+  <use xlink:href="#star" x="84" y="244" fill="#e1251b"/><use xlink:href="#star" x="573" y="244" fill="#e1251b"/>
+  <g font-family="Arial, Helvetica, sans-serif" font-weight="700">
+    <g font-size="62" textLength="668"><text fill="none" stroke="#3c3c3b" stroke-width="13" stroke-linejoin="round"><textPath xlink:href="#t" textLength="668" startOffset="6">YAKASAI ZUMUNTA</textPath></text>
+    <text fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round"><textPath xlink:href="#t" textLength="668" startOffset="6">YAKASAI ZUMUNTA</textPath></text>
+    <text fill="#009640"><textPath xlink:href="#t" textLength="668" startOffset="6">YAKASAI ZUMUNTA</textPath></text></g>
+    <text font-size="45" fill="#1d1d1b"><textPath xlink:href="#b" textLength="650" startOffset="86">Hadin Kai da Taimakon Juna</textPath></text>
+  </g>
+  <g fill="#fbeee6" stroke="#b98560" stroke-width="5" stroke-linejoin="round"><use xlink:href="#hand"/><use xlink:href="#hand" transform="matrix(-1 0 0 1 662 0)"/></g>
+</svg>

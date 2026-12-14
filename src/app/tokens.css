@@ -1,0 +1,31 @@
+/* Foundations of the Nigerian Design System (design.gov.ng, MIT licence), version of 30 October 2026.
+   Only the tokens this site uses. Do not add colours or sizes of our own: pick a token.
+   We do not use the coat of arms or the government banner, which are for federal sites only. */
+:root {
+  --nds-color-brand-50: #e6f5ee; --nds-color-brand-100: #c2e7d5; --nds-color-brand-200: #99d5b9; --nds-color-brand-300: #6fbf98;
+  --nds-color-brand-500: #008751; --nds-color-brand-600: #007345; --nds-color-brand-700: #005c37; --nds-color-brand-800: #00452a; --nds-color-brand-900: #002f1b; --nds-color-brand-950: #001c10;
+  --nds-color-static-naija-yellow: #ca8a04;
+  --nds-color-text-primary: #171717; --nds-color-text-secondary: #5c5c5c; --nds-color-text-white: #fdfdfd;
+  --nds-color-surface-canvas: #fdfdfd; --nds-color-surface-subtle: #fafafa; --nds-color-surface-muted: #f5f5f5; --nds-color-surface-container: #ebebeb;
+  --nds-color-border-divider: #ebebeb; --nds-color-border-default: #d1d1d1; --nds-color-border-strong: #7b7b7b; --nds-color-border-focus: #008751;
+  --nds-color-action-primary-default: #007345; --nds-color-action-primary-hover: #005c37; --nds-color-action-primary-pressed: #00452a; --nds-color-action-primary-subtle: #e6f5ee;
+  --nds-color-status-success-surface: #007345; --nds-color-status-success-bg: #e6f5ee; --nds-color-status-success-border: #99d5b8;
+  --nds-color-status-warning-surface: #a16207; --nds-color-status-warning-bg: #fffbeb; --nds-color-status-warning-border: #fef08a;
+  --nds-color-status-error-surface: #d32f2f; --nds-color-status-error-bg: #fff5f5; --nds-color-status-error-border: #fdd8d8;
+  --nds-spacing-050: 4px; --nds-spacing-100: 8px; --nds-spacing-150: 12px; --nds-spacing-200: 16px; --nds-spacing-300: 24px; --nds-spacing-400: 32px; --nds-spacing-500: 40px; --nds-spacing-600: 48px;
+  --nds-radius-025: 2px; --nds-radius-050: 4px; --nds-radius-100: 8px; --nds-radius-200: 16px;
+  /* These change with the screen, as the guide sets out. */
+  --nds-grid-margin: 16px; --nds-grid-gutter: 16px; --nds-layout-section-gap: 48px; --nds-layout-block-gap: 24px; --nds-layout-card-padding: 16px; --nds-layout-nav-height: 56px;
+  --display: 600 2.25rem/2.75rem var(--sans); --headline-large: 600 1.625rem/2rem var(--sans); --title-large: 600 1.25rem/1.75rem var(--sans); --title-medium: 600 1.125rem/1.5rem var(--sans);
+  --title-small: 600 1.125rem/1.5rem var(--sans); --body-large: 400 1.125rem/1.75rem var(--sans); --body: 400 1rem/1.5rem var(--sans); --body-small: 400 0.875rem/1.25rem var(--sans);
+  --label-large: 500 1rem/1.25rem var(--sans); --label: 500 0.875rem/1.25rem var(--sans);
+  --sans: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+}
+@media (min-width: 768px) {
+  :root { --nds-grid-margin: 32px; --nds-grid-gutter: 24px; --nds-layout-section-gap: 64px; --nds-layout-block-gap: 32px; --nds-layout-card-padding: 24px; --nds-layout-nav-height: 64px;
+    --display: 600 3.75rem/4.25rem var(--sans); --headline-large: 600 2.25rem/2.75rem var(--sans); --title-large: 600 1.5rem/2rem var(--sans); --title-medium: 600 1.25rem/1.75rem var(--sans); }
+}
+@media (min-width: 1280px) {
+  :root { --nds-grid-margin: 64px; --nds-layout-section-gap: 96px; --nds-layout-block-gap: 48px; --nds-layout-nav-height: 72px;
+    --display: 600 4.5rem/5rem var(--sans); --headline-large: 600 2.5rem/3rem var(--sans); }
+}

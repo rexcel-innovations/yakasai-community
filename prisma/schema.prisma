@@ -1,0 +1,554 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Yakasai community website and YAKSA portal. See README.md.
+// Rules Prisma cannot express (consent checks, append-only audit) are in the SQL migrations.
+
+// ---------- Administrators ----------
+
+enum AdminRole {
+  SUPER_ADMIN
+  PRESIDENT
+  SECRETARY
+  PRO
+  BOT
+  EDITORIAL_BOARD
+  ZUMUNTA
+}
+
+model AdminUser {
+  id                 String    @id @default(uuid(7)) @db.Uuid
+  username           String    @unique @db.VarChar(40)
+  fullName           String    @db.VarChar(120)
+  role               AdminRole
+  passwordHash       String
+  mustChangePassword Boolean   @default(true)
+  totpSecretEnc      String?
+  totpEnabledAt      DateTime? @db.Timestamptz(3)
+  /// Last accepted 30-second step, so a code cannot be replayed.
+  totpLastStep       Int?
+  active             Boolean   @default(true)
+  failedLogins       Int       @default(0)
+  lockedUntil        DateTime? @db.Timestamptz(3)
+  createdAt          DateTime  @default(now()) @db.Timestamptz(3)
+
+  sessions      AdminSession[]
+  verifications Membership[]
+  dues          DuesPayment[]
+  audit         AuditEvent[]
+  gigaBatches   GigaBatch[]
+  matches       MentorRequest[]
+  checkIns      EventRegistration[]
+}
+
+model AdminSession {
+  tokenHash  String    @id @db.Char(64)
+  adminId    String    @db.Uuid
+  admin      AdminUser @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  mfaPassed  Boolean   @default(false)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  lastSeenAt DateTime  @default(now()) @db.Timestamptz(3)
+  expiresAt  DateTime  @db.Timestamptz(3)
+
+  @@index([adminId])
+}
+
+model AuditEvent {
+  id         BigInt     @id @default(autoincrement())
+  at         DateTime   @default(now()) @db.Timestamptz(3)
+  adminId    String?    @db.Uuid
+  admin      AdminUser? @relation(fields: [adminId], references: [id], onDelete: Restrict)
+  action     String     @db.VarChar(60)
+  entityType String?    @db.VarChar(40)
+  entityId   String?    @db.VarChar(60)
+  detail     String     @db.VarChar(500)
+
+  @@index([at])
+}
+
+// ---------- People and membership ----------
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+enum Ward {
+  A
+  B
+}
+
+enum StudyLevel {
+  PRE_SCHOOL
+  PRIMARY
+  JUNIOR_SECONDARY
+  SENIOR_SECONDARY
+  TERTIARY
+  POSTGRADUATE
+}
+
+enum MembershipStatus {
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+model Person {
+  id                   String    @id @default(uuid(7)) @db.Uuid
+  fullName             String    @db.VarChar(120)
+  gender               Gender
+  dateOfBirth          DateTime  @db.Date
+  bornInYakasai        Boolean
+  ward                 Ward
+  subArea              String    @db.VarChar(60)
+  street               String    @db.VarChar(120)
+  houseNumber          String?   @db.VarChar(30)
+  compound             String?   @db.VarChar(120)
+  phone                String?   @db.VarChar(20)
+  email                String?   @db.VarChar(254)
+  guardianName         String?   @db.VarChar(120)
+  guardianRelationship String?   @db.VarChar(40)
+  guardianPhone        String?   @db.VarChar(20)
+  guardianEmail        String?   @db.VarChar(254)
+  dataConsentAt        DateTime  @db.Timestamptz(3)
+  guardianConsentAt    DateTime? @db.Timestamptz(3)
+  directoryOptIn       Boolean   @default(false)
+  createdAt            DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime  @updatedAt @db.Timestamptz(3)
+
+  photo      PersonPhoto?
+  membership Membership?
+
+  @@index([fullName, dateOfBirth])
+}
+
+/// Kept apart from Person so a photo is never loaded by accident. Admins only.
+model PersonPhoto {
+  personId String @id @db.Uuid
+  person   Person @relation(fields: [personId], references: [id], onDelete: Cascade)
+  jpeg     Bytes
+}
+
+model Membership {
+  id                  String           @id @default(uuid(7)) @db.Uuid
+  personId            String           @unique @db.Uuid
+  person              Person           @relation(fields: [personId], references: [id], onDelete: Cascade)
+  reference           String           @unique @db.VarChar(12)
+  status              MembershipStatus @default(PENDING)
+  memberNo            String?          @unique @db.VarChar(20)
+  level               StudyLevel
+  school              String           @db.VarChar(160)
+  className           String           @db.VarChar(60)
+  /// Level-specific answers (stream, exam plans, course, programme…), validated by zod.
+  details             Json
+  skills              String?          @db.VarChar(300)
+  supportNeeded       String?          @db.VarChar(300)
+  volunteer           Boolean          @default(false)
+  session             String           @db.VarChar(9)
+  submittedAt         DateTime         @default(now()) @db.Timestamptz(3)
+  reviewedById        String?          @db.Uuid
+  reviewedBy          AdminUser?       @relation(fields: [reviewedById], references: [id], onDelete: Restrict)
+  reviewedAt          DateTime?        @db.Timestamptz(3)
+  reviewNote          String?          @db.VarChar(500)
+  /// Random value inside the card's QR code. Reveals only that the card is valid.
+  cardToken           String?          @unique @db.VarChar(40)
+  activationHash      String?          @db.Char(64)
+  activationExpiresAt DateTime?        @db.Timestamptz(3)
+  passwordHash        String?
+
+  sessions MemberSession[]
+  dues     DuesPayment[]
+  mentor   Mentor?
+  requests MentorRequest[]
+  events   EventRegistration[]
+
+  @@index([status, submittedAt])
+  @@index([level])
+}
+
+model MemberSession {
+  tokenHash    String     @id @db.Char(64)
+  membershipId String     @db.Uuid
+  membership   Membership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  expiresAt    DateTime   @db.Timestamptz(3)
+
+  @@index([membershipId])
+}
+
+model DuesPayment {
+  id           String     @id @default(uuid(7)) @db.Uuid
+  membershipId String     @db.Uuid
+  membership   Membership @relation(fields: [membershipId], references: [id], onDelete: Restrict)
+  session      String     @db.VarChar(9)
+  amountNaira  Int
+  receiptNo    String     @unique @db.VarChar(40)
+  paidOn       DateTime   @db.Date
+  recordedById String     @db.Uuid
+  recordedBy   AdminUser  @relation(fields: [recordedById], references: [id], onDelete: Restrict)
+  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+}
+
+// ---------- Published content ----------
+
+enum PublishStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum Organisation {
+  COMMUNITY
+  ZUMUNTA
+  YAKSA
+  YAKSA_BOT
+  Y_GIGA
+}
+
+model Page {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  /// "history", or "yaksa/about" for portal pages.
+  slug           String        @unique @db.VarChar(60)
+  titleEn        String        @db.VarChar(160)
+  titleHa        String        @db.VarChar(160)
+  summaryEn      String        @db.VarChar(400)
+  summaryHa      String        @db.VarChar(400)
+  /// Markdown.
+  bodyEn         String
+  bodyHa         String
+  /// Gaps and questions for the editorial board. Never shown publicly.
+  editorNotes    String?
+  photoId        String?       @db.Uuid
+  photo          GalleryPhoto? @relation(fields: [photoId], references: [id], onDelete: SetNull)
+  status         PublishStatus @default(DRAFT)
+  lastReviewedAt DateTime?     @db.Timestamptz(3)
+  updatedAt      DateTime      @updatedAt @db.Timestamptz(3)
+}
+
+enum InstitutionKind {
+  SCHOOL
+  QURANIC_SCHOOL
+  ISLAMIYYA
+  MOSQUE
+  CLINIC
+  MARKET
+  LANDMARK
+}
+
+enum SchoolType {
+  PUBLIC
+  PRIVATE
+  COMMUNITY
+}
+
+model Institution {
+  id            String          @id @default(uuid(7)) @db.Uuid
+  kind          InstitutionKind
+  name          String          @db.VarChar(160)
+  schoolType    SchoolType?
+  location      String?         @db.VarChar(200)
+  contact       String?         @db.VarChar(200)
+  descriptionEn String?
+  descriptionHa String?
+  latitude      Float?
+  longitude     Float?
+  sort          Int             @default(0)
+  photoId       String?         @db.Uuid
+  photo         GalleryPhoto?   @relation(fields: [photoId], references: [id], onDelete: SetNull)
+  status        PublishStatus   @default(DRAFT)
+  updatedAt     DateTime        @updatedAt @db.Timestamptz(3)
+
+  @@unique([kind, name])
+}
+
+enum ProfileGroup {
+  BUSINESS
+  SCHOLAR
+  PROFESSIONAL
+  PUBLIC_OFFICE
+  TITLE_HOLDER
+  WARD_HEAD
+}
+
+model Profile {
+  id          String        @id @default(uuid(7)) @db.Uuid
+  group       ProfileGroup
+  name        String        @db.VarChar(160)
+  roleEn      String        @db.VarChar(200)
+  roleHa      String        @db.VarChar(200)
+  bioEn       String?
+  bioHa       String?
+  deceased    Boolean       @default(false)
+  /// The person agreed, or the family if the person has died. Publishing requires it.
+  consentDate DateTime?     @db.Date
+  consentNote String?       @db.VarChar(300)
+  editorNotes String?
+  sort        Int           @default(0)
+  photoId     String?       @db.Uuid
+  photo       GalleryPhoto? @relation(fields: [photoId], references: [id], onDelete: SetNull)
+  status      PublishStatus @default(DRAFT)
+  updatedAt   DateTime      @updatedAt @db.Timestamptz(3)
+
+  @@unique([group, name])
+}
+
+model LeadershipRole {
+  id           String        @id @default(uuid(7)) @db.Uuid
+  organisation Organisation
+  holder       String        @db.VarChar(160)
+  officeEn     String        @db.VarChar(120)
+  officeHa     String        @db.VarChar(120)
+  startYear    Int?
+  /// Empty while the person holds the office.
+  endYear      Int?
+  noteEn       String?       @db.VarChar(300)
+  noteHa       String?       @db.VarChar(300)
+  consentDate  DateTime?     @db.Date
+  sort         Int           @default(0)
+  photoId      String?       @db.Uuid
+  photo        GalleryPhoto? @relation(fields: [photoId], references: [id], onDelete: SetNull)
+  status       PublishStatus @default(DRAFT)
+  updatedAt    DateTime      @updatedAt @db.Timestamptz(3)
+}
+
+model Project {
+  id            String        @id @default(uuid(7)) @db.Uuid
+  organisation  Organisation
+  titleEn       String        @db.VarChar(160)
+  titleHa       String        @db.VarChar(160)
+  summaryEn     String
+  summaryHa     String
+  year          Int?
+  costNaira     BigInt?
+  raisedNaira   BigInt?
+  funders       String?       @db.VarChar(300)
+  beneficiaries String?       @db.VarChar(300)
+  progress      Int           @default(0)
+  featured      Boolean       @default(false)
+  photoId       String?       @db.Uuid
+  photo         GalleryPhoto? @relation(fields: [photoId], references: [id], onDelete: SetNull)
+  status        PublishStatus @default(DRAFT)
+  updatedAt     DateTime      @updatedAt @db.Timestamptz(3)
+}
+
+enum PostKind {
+  NEWS
+  EVENT
+  OPPORTUNITY
+  CONDOLENCE
+}
+
+model Post {
+  id           String        @id @default(uuid(7)) @db.Uuid
+  kind         PostKind
+  organisation Organisation  @default(COMMUNITY)
+  titleEn      String        @db.VarChar(200)
+  titleHa      String        @db.VarChar(200)
+  bodyEn       String
+  bodyHa       String
+  /// Event start, or the deadline of an opportunity.
+  happensAt    DateTime?     @db.Timestamptz(3)
+  location     String?       @db.VarChar(200)
+  membersOnly  Boolean       @default(false)
+  /// Events only: members can register, up to `capacity` places (empty means no limit).
+  registration Boolean       @default(false)
+  capacity     Int?
+  photoId      String?       @db.Uuid
+  photo        GalleryPhoto? @relation(fields: [photoId], references: [id], onDelete: SetNull)
+  status       PublishStatus @default(DRAFT)
+  publishedAt  DateTime?     @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @db.Timestamptz(3)
+
+  registrations EventRegistration[]
+
+  @@index([status, publishedAt])
+}
+
+model EventRegistration {
+  id           String     @id @default(uuid(7)) @db.Uuid
+  postId       String     @db.Uuid
+  post         Post       @relation(fields: [postId], references: [id], onDelete: Restrict)
+  membershipId String     @db.Uuid
+  membership   Membership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  cancelledAt  DateTime?  @db.Timestamptz(3)
+  attendedAt   DateTime?  @db.Timestamptz(3)
+  checkedById  String?    @db.Uuid
+  checkedBy    AdminUser? @relation(fields: [checkedById], references: [id], onDelete: Restrict)
+  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+
+  @@unique([postId, membershipId])
+}
+
+model GalleryPhoto {
+  id        String        @id @default(uuid(7)) @db.Uuid
+  captionEn String        @db.VarChar(300)
+  captionHa String        @db.VarChar(300)
+  /// Free text, because old photos often have only "about 1960".
+  taken     String?       @db.VarChar(60)
+  credit    String?       @db.VarChar(160)
+  /// Everyone recognisable agreed, or a guardian did for a child. Publishing requires it.
+  consent   Boolean       @default(false)
+  /// A YouTube address. The photo is then the video's cover.
+  videoUrl  String?       @db.VarChar(200)
+  /// Use as the home page banner.
+  banner    Boolean       @default(false)
+  /// Shown only where a page or profile uses it, not in the public gallery.
+  unlisted  Boolean       @default(false)
+  width     Int
+  height    Int
+  large     Bytes
+  small     Bytes
+  sort      Int           @default(0)
+  status    PublishStatus @default(DRAFT)
+  createdAt DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @db.Timestamptz(3)
+
+  pages        Page[]
+  institutions Institution[]
+  profiles     Profile[]
+  leaders      LeadershipRole[]
+  projects     Project[]
+  posts        Post[]
+}
+
+enum AreaKind {
+  BOUNDARY
+  WARD
+  SUB_AREA
+}
+
+model MapArea {
+  id        String        @id @default(uuid(7)) @db.Uuid
+  kind      AreaKind
+  name      String        @unique @db.VarChar(120)
+  /// [[latitude, longitude], ...]
+  points    Json
+  source    String?       @db.VarChar(300)
+  status    PublishStatus @default(DRAFT)
+  updatedAt DateTime      @updatedAt @db.Timestamptz(3)
+}
+
+// ---------- Mentorship ----------
+
+enum MentorStatus {
+  PENDING
+  APPROVED
+  PAUSED
+}
+
+enum RequestStatus {
+  OPEN
+  MATCHED
+  CLOSED
+}
+
+model Mentor {
+  id           String       @id @default(uuid(7)) @db.Uuid
+  membershipId String?      @unique @db.Uuid
+  membership   Membership?  @relation(fields: [membershipId], references: [id], onDelete: SetNull)
+  fullName     String       @db.VarChar(120)
+  gender       Gender
+  phone        String       @db.VarChar(20)
+  email        String?      @db.VarChar(254)
+  field        String       @db.VarChar(40)
+  occupation   String       @db.VarChar(160)
+  about        String?      @db.VarChar(1000)
+  capacity     Int          @default(2)
+  consentAt    DateTime     @db.Timestamptz(3)
+  status       MentorStatus @default(PENDING)
+  createdAt    DateTime     @default(now()) @db.Timestamptz(3)
+
+  requests MentorRequest[]
+}
+
+model MentorRequest {
+  id           String        @id @default(uuid(7)) @db.Uuid
+  membershipId String        @db.Uuid
+  membership   Membership    @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  field        String        @db.VarChar(40)
+  goal         String        @db.VarChar(1000)
+  status       RequestStatus @default(OPEN)
+  mentorId     String?       @db.Uuid
+  mentor       Mentor?       @relation(fields: [mentorId], references: [id], onDelete: Restrict)
+  matchedById  String?       @db.Uuid
+  matchedBy    AdminUser?    @relation(fields: [matchedById], references: [id], onDelete: Restrict)
+  matchedAt    DateTime?     @db.Timestamptz(3)
+  createdAt    DateTime      @default(now()) @db.Timestamptz(3)
+
+  @@index([status])
+}
+
+// ---------- Y-GIGA register ----------
+
+enum GigaCategory {
+  PRIMARY_PUPIL
+  SECONDARY_STUDENT
+  TERTIARY_STUDENT
+  GRADUATE
+  PUBLIC_EMPLOYEE
+  PRIVATE_EMPLOYEE
+  BUSINESS_OWNER
+  ARTISAN
+  SCHOOL
+  ASSOCIATION
+}
+
+/// One uploaded spreadsheet. `rows` holds it until an officer confirms the columns, then is cleared.
+model GigaBatch {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  category    GigaCategory
+  fileName    String       @db.VarChar(200)
+  headers     Json
+  rows        Json?
+  importedAt  DateTime?    @db.Timestamptz(3)
+  summary     String?      @db.VarChar(300)
+  createdById String       @db.Uuid
+  createdBy   AdminUser    @relation(fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt   DateTime     @default(now()) @db.Timestamptz(3)
+
+  records GigaRecord[]
+}
+
+model GigaRecord {
+  id          String       @id @default(uuid(7)) @db.Uuid
+  batchId     String       @db.Uuid
+  batch       GigaBatch    @relation(fields: [batchId], references: [id], onDelete: Cascade)
+  category    GigaCategory
+  name        String       @db.VarChar(200)
+  dateOfBirth DateTime?    @db.Date
+  phone       String?      @db.VarChar(20)
+  /// Every answer, under the column heading it had in the spreadsheet.
+  data        Json
+  /// Category + name + birth date or phone, so the same person is not imported twice.
+  fingerprint String       @unique @db.Char(64)
+  createdAt   DateTime     @default(now()) @db.Timestamptz(3)
+
+  @@index([category, name])
+  @@index([phone])
+}
+
+enum MessageKind {
+  CONTACT
+  CORRECTION
+}
+
+model Message {
+  id        String      @id @default(uuid(7)) @db.Uuid
+  kind      MessageKind
+  page      String?     @db.VarChar(80)
+  name      String      @db.VarChar(120)
+  contact   String      @db.VarChar(254)
+  body      String      @db.VarChar(3000)
+  handled   Boolean     @default(false)
+  createdAt DateTime    @default(now()) @db.Timestamptz(3)
+}
+
+model RateLimit {
+  key         String   @id @db.VarChar(120)
+  count       Int
+  windowStart DateTime @db.Timestamptz(3)
+}

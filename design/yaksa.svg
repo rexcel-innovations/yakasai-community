@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 640 640">
+  <defs><path id="top" d="M51.500 345A270 270 0 1 1 588.500 345"/></defs>
+  <circle cx="320" cy="320" r="320" fill="#0093dd"/>
+  <circle cx="320" cy="320" r="250" fill="#fff59b" stroke="#da251d" stroke-width="10"/>
+  <text font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="50" fill="#fff" textLength="866" lengthAdjust="spacing"><textPath xlink:href="#top" startOffset="0" textLength="866" lengthAdjust="spacing">YAKASAI STUDENT ASSOCIATION</textPath></text>
+  <g stroke="#009846" stroke-width="5" stroke-linejoin="round">
+    <path d="M159 197H133V450Q225 444 311 449Q313 456 318 456Q323 456 325 449Q410 444 510 452V202H484" fill="none"/>
+    <path d="M150 206V432Q235 426 310 430L320 439L330 430Q410 426 493 432V206" fill="none"/>
+    <path d="M161 184L150 206V432L161 421Z" fill="#8fc3b0"/>
+    <path d="M480 184L493 206V432L480 421Z" fill="#8fc3b0"/>
+    <path d="M161 186Q190 178 215 168Q280 146 320 180V424Q285 400 225 411Q195 416 161 421Z" fill="#dededd"/>
+    <path d="M480 186Q450 178 425 168Q360 146 320 180V424Q355 400 415 411Q445 416 480 421Z" fill="#dededd"/>
+  </g>
+  <g stroke="#1f1a17" stroke-width="3" stroke-linejoin="round">
+    <path d="M331 290L430 152L452 168L352 305Z" fill="#fff"/>
+    <path d="M338 295L437 157M345 300L445 163" fill="none"/>
+    <path d="M430 152L439 141L461 157L452 168Z" fill="#fff"/>
+    <path d="M331 290L352 305L322 323Z" fill="#fff"/>
+    <path d="M327 307L335 314L322 323Z" fill="#1f1a17"/>
+  </g>
+  <text x="320" y="525" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="61" fill="#0093dd" textLength="222" lengthAdjust="spacingAndGlyphs">YAKSA</text>
+  <text x="320" y="622" text-anchor="middle" font-family="'Times New Roman', Times, serif" font-weight="700" font-size="54" fill="#fff" textLength="198" lengthAdjust="spacingAndGlyphs">YAKSA</text>
+</svg>
