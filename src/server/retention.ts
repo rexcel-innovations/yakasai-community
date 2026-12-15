@@ -68,12 +68,20 @@ async function clean(kind: Kind) {
 /** Deletes what is past its period. One kind failing does not stop the others. */
 export async function cleanUp() {
   const deleted: Record<Kind, number> = { MEMBER: 0, UNVERIFIED: 0, MESSAGE: 0 };
+  const problems: string[] = [];
   for (const kind of KINDS) {
     try {
       deleted[kind] = await clean(kind);
     } catch (e) {
-      console.error(`Could not delete old records (${kind})`, e instanceof Error ? e.name : "");
+      // The code says what went wrong without printing any personal data.
+      const code = (e as { code?: unknown }).code;
+      if (code === "P1001") {
+        console.error("Old records were not checked: the database cannot be reached. Start it with npm run db:start. The next check is in six hours.");
+        return deleted;
+      }
+      problems.push(`${kind} (${typeof code === "string" ? code : e instanceof Error ? e.name : "unknown"})`);
     }
   }
+  if (problems.length) console.error(`Could not delete old records: ${problems.join(", ")}`);
   return deleted;
 }
