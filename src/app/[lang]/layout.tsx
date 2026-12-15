@@ -24,11 +24,8 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/[la
     <html lang={lang} className={inter.variable}>
       <body>
         <a className="skip" href="#content">{t("Skip to content", "Tsallake zuwa bayani")}</a>
-        <div className="org-bar">
-          <Lockup href={at("")} seal="zumunta" name={t("Yakasai Community", "Al'ummar Yakasai")} />
-          <LanguageSwitch lang={lang} />
-        </div>
         <header className="top">
+          <Lockup href={at("")} seal="zumunta" name={t("Yakasai Community", "Al'ummar Yakasai")} />
           <nav className="main" aria-label={t("Main", "Babba")}>
             <NavLink href={at("/history")}>{t("History", "Tarihi")}</NavLink>
             <NavLink href={at("/education")}>{t("Education", "Ilimi")}</NavLink>
@@ -37,24 +34,32 @@ export default async function SiteLayout({ children, params }: LayoutProps<"/[la
             <NavLink href={at("/news")}>{t("News", "Labarai")}</NavLink>
             <NavLink href={at("/yaksa")}>YAKSA</NavLink>
           </nav>
-          <Menu lang={lang} />
+          <div className="row tools">
+            <LanguageSwitch lang={lang} />
+            <Menu lang={lang} />
+          </div>
         </header>
         <main id="content">{children}</main>
         <footer className="site">
-          <div>
-            <div>
-              <p>{t("This site is run jointly by", "Masu kula da wannan shafi tare su ne")}</p>
-              <Lockup href={at("/development")} seal="zumunta" name={t("Yakasai Zumunta Development Association", "Ƙungiyar Ci Gaban Yakasai Zumunta")} />
-              <Lockup href={at("/yaksa")} seal="yaksa" name={t("Yakasai Students Association", "Ƙungiyar Ɗaliban Yakasai")} />
-            </div>
+          <div className="foot-links">
             <ul>
               <li><Link href={at("/contact")}>{t("Contact", "Tuntuɓe mu")}</Link></li>
               <li><Link href={at("/privacy")}>{t("Privacy policy", "Manufar sirri")}</Link></li>
               <li><Link href={at("/yaksa/login")}>{t("YAKSA member sign-in", "Shigar memban YAKSA")}</Link></li>
             </ul>
+            <p>{t("Emergency: call", "Gaggawa: kira")} <a href="tel:112"><strong>112</strong></a></p>
+          </div>
+          <div className="partners">
             <div>
-              <p>{t("Emergency: call", "Gaggawa: kira")} <a href="tel:112"><strong>112</strong></a></p>
-              <p>{t("Technical partner: Rexcel Innovations", "Abokin aikin fasaha: Rexcel Innovations")}</p>
+              <p>{t("This site is run jointly by", "Masu kula da wannan shafi tare su ne")}</p>
+              <div className="row">
+                <Lockup href={at("/development")} seal="zumunta" name={t("Yakasai Zumunta Development Association", "Ƙungiyar Ci Gaban Yakasai Zumunta")} />
+                <Lockup href={at("/yaksa")} seal="yaksa" name={t("Yakasai Students Association", "Ƙungiyar Ɗaliban Yakasai")} />
+              </div>
+            </div>
+            <div>
+              <p>{t("Technical partner", "Abokin aikin fasaha")}</p>
+              <Lockup href="https://rexcel.ng" seal="rexcel" name="Rexcel Innovations LTD" />
             </div>
           </div>
         </footer>

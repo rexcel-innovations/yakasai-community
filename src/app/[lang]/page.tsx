@@ -36,12 +36,11 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
     getBanner(),
   ]);
   const facts: [number | string | undefined, string, string][] = [
-    ["3,000+", t("homes", "gidaje"), "geography"],
-    [2, t("wards, Yakasai A and B", "unguwanni, Yakasai A da B"), "governance"],
-    [8, t("sub-areas", "ƙananan wurare"), "geography"],
-    [count.SCHOOL, t("schools", "makarantu"), "education"],
-    [count.MOSQUE, t("mosques listed so far", "masallatai da aka jera"), "mosques"],
-    [count.CLINIC, t("community clinics", "asibitocin al'umma"), "health"],
+    ["47,000", t("Estimated population", "Ƙiyasin yawan jama'a"), "geography"],
+    ["3,000+", t("Homes", "Gidaje"), "geography"],
+    [count.SCHOOL, t("Schools", "Makarantu"), "education"],
+    [count.MOSQUE, t("Mosques", "Masallatai"), "mosques"],
+    [count.CLINIC, t("Community clinics", "Asibitocin al'umma"), "health"],
   ];
 
   return (
