@@ -10,10 +10,23 @@ import { createReadStream, createWriteStream, existsSync, mkdirSync, openSync, r
 import path from "node:path";
 import { Writable } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import { connection, exe } from "./pg.mjs";
 
 const root = path.resolve(import.meta.dirname, "..");
 if (existsSync(path.join(root, ".env"))) process.loadEnvFile(path.join(root, ".env"));
+
+const bin = process.env.PG_BIN ?? (process.platform === "win32" ? "C:/Program Files/PostgreSQL/18/bin" : "");
+const exe = (name) => (bin ? path.join(bin, name) : name);
+
+/** `database` replaces the one in the address. */
+function connection(address, database) {
+  const url = new URL(address);
+  const password = decodeURIComponent(url.password);
+  url.password = "";
+  if (database) url.pathname = `/${encodeURIComponent(database)}`;
+  // PostgreSQL's own programs refuse settings meant for Prisma, such as `schema`.
+  for (const k of [...url.searchParams.keys()]) if (!["sslmode", "sslrootcert", "channel_binding"].includes(k)) url.searchParams.delete(k);
+  return { url: url.href, name: decodeURIComponent(url.pathname.slice(1)), env: { ...process.env, ...(password && { PGPASSWORD: password }) } };
+}
 
 const MAGIC = Buffer.from("YKBACKUP1");
 const HEAD = MAGIC.length + 12;

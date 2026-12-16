@@ -1,5 +1,9 @@
-import { Inter } from "next/font/google";
+import localFont from "next/font/local";
 
-// Inter is the typeface of the Nigerian Design System. It has every Hausa letter (ɓ ɗ ƙ ƴ).
-// Next.js downloads it at build time and serves it from our own server.
-export const inter = Inter({ subsets: ["latin", "latin-ext"], variable: "--font-inter", display: "swap" });
+// Inter v4.1 from https://github.com/rsms/inter/tree/v4.1 (SIL Open Font License).
+export const inter = localFont({
+  src: "../app/fonts/InterVariable.woff2",
+  weight: "100 900",
+  variable: "--font-inter",
+  display: "swap",
+});
