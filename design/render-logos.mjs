@@ -1,4 +1,4 @@
-// Draws design/*.svg and writes the web sizes to public/brand. Run after editing a logo: node scripts/render-logos.mjs
+// Draws design/*.svg and writes the web sizes to public/brand. Run after editing a logo: node design/render-logos.mjs
 import { readFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
 import sharp from "sharp";

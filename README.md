@@ -8,28 +8,30 @@ The public record of Yakasai, Kano, in Hausa and English, and the membership por
 
 ## Run it locally
 
-Needs Node 22+ and PostgreSQL 18 program files. If they are not in `C:/Program Files/PostgreSQL/18/bin`, set `PG_BIN`.
+Use Node 22+ and a running PostgreSQL server. Create a development database if needed. For tests, create a separate disposable database.
+
+If you don't have a `.env`, copy `.env.example` to `.env`. Set `DATABASE_URL` to your development database and `DATABASE_URL_TEST` to the disposable database. The examples use PostgreSQL's default port, 5432. Generate separate values for `APP_SECRET` and `BACKUP_KEY` by running `openssl rand -hex 32` twice. Keep existing keys if already configured.
 
 ```
 npm install
-npm run db:start       # private database on port 5544; writes .env the first time
 npm run db:migrate
 npm run db:seed        # loads the content inventory as drafts
 npm run admin:create -- yourname "Your Full Name"
 npm run dev            # http://localhost:3000, admin at /admin
 ```
 
-Run `npm run db:start` again after a restart. `npm run db:stop` stops the database.
+For subsequent runs, start PostgreSQL through your usual service manager if needed, then run `npm run dev`.
 
 ## Tests
 
 ```
 npm run lint && npm run typecheck
+npm test -- --project unit          # rules only, no database required
 npm test                            # rules and database
 npm run build && npm run test:e2e   # browser journeys
 ```
 
-Tests rebuild the `yakasai_test` database each time. They never touch `yakasai_dev`.
+Integration and browser tests drop and recreate the public schema in `DATABASE_URL_TEST`. Its database name must contain `test`. Never point it at your development or production database.
 
 ## How it works
 
@@ -51,7 +53,7 @@ Next.js 16, Prisma 7 and PostgreSQL. No separate CMS: editors use `/admin`.
 
 **Two-factor.** Built, and off for now. Set `ADMIN_2FA=1` and restart to switch it on. Each admin then sets it up at the next sign-in.
 
-**Design.** Colours, type and spacing follow the Nigeria Design System (design.gov.ng). The values are in `src/app/tokens.css`. The coat of arms and the government banner are for federal sites, so they are not used here. Logo sources are in `design/`; run `node scripts/render-logos.mjs` after changing them.
+**Design.** Colours, type and spacing follow the Nigeria Design System (design.gov.ng). The values are in `src/app/tokens.css`. The coat of arms and the government banner are for federal sites, so they are not used here. Logo sources are in `design/`; run `node design/render-logos.mjs` after changing them.
 
 **Y-GIGA.** In `/admin/giga`, upload a CSV from Google Sheets, check the columns, then import. People already in the register are skipped. An import can be deleted with everything it added. Nobody becomes a YAKSA member through an import.
 
@@ -99,7 +101,7 @@ npm run db:backup
 npm run db:restore -- backups/<file>
 ```
 
-A backup holds everything in the database, photos included, except sign-in sessions. It is encrypted with `BACKUP_KEY` and checked after it is written. The newest 30 are kept. The server needs PostgreSQL's own programs, the same version as the database or newer.
+A backup holds everything in the database, photos included, except sign-in sessions. It is encrypted with `BACKUP_KEY` and checked after it is written. The newest 30 are kept. The server needs PostgreSQL's own programs, the same version as the database or newer. Set `PG_BIN` to the PostgreSQL program directory if the backup scripts cannot find them.
 
 - **Keep `BACKUP_KEY` and `APP_SECRET` somewhere safe away from the server.** They are not in the backup. Without `BACKUP_KEY` no backup opens.
 - **Copy the files off the server.** The script does not do this. Point `BACKUP_DIR` at a folder your host or sync tool copies elsewhere.

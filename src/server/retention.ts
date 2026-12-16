@@ -76,7 +76,7 @@ export async function cleanUp() {
       // The code says what went wrong without printing any personal data.
       const code = (e as { code?: unknown }).code;
       if (code === "P1001") {
-        console.error("Old records were not checked: the database cannot be reached. Start it with npm run db:start. The next check is in six hours.");
+        console.error("Old records were not checked: the database cannot be reached. Check that PostgreSQL is running and DATABASE_URL is correct. The next check is in six hours.");
         return deleted;
       }
       problems.push(`${kind} (${typeof code === "string" ? code : e instanceof Error ? e.name : "unknown"})`);

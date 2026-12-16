@@ -9,5 +9,16 @@ export default defineConfig({
       "server-only": path.resolve(import.meta.dirname, "tests/stubs/empty.ts"),
     },
   },
-  test: { include: ["tests/{unit,integration}/**/*.test.ts"], globalSetup: ["tests/global-setup.ts"], fileParallelism: false, testTimeout: 30_000, hookTimeout: 120_000 },
+  test: {
+    fileParallelism: false,
+    testTimeout: 30_000,
+    hookTimeout: 120_000,
+    projects: [
+      { extends: true, test: { name: "unit", env: { APP_SECRET: "unit-test-only-secret-for-crypto-tests" }, include: ["tests/unit/**/*.test.ts"] } },
+      {
+        extends: true,
+        test: { name: "integration", include: ["tests/integration/**/*.test.ts"], globalSetup: ["tests/global-setup.ts"] },
+      },
+    ],
+  },
 });
